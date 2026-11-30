@@ -1,0 +1,37 @@
+name: Public bootstrap and host checks
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  host-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check scripts and run imported ownership fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash -n scripts/ci-bootstrap.sh tools/env-build.sh
+          mkdir -p "$RUNNER_TEMP/orbis-tests"
+          clang++ -std=c++20 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer \
+            tests/ps4_owner_test.cpp -o "$RUNNER_TEMP/orbis-tests/owner"
+          "$RUNNER_TEMP/orbis-tests/owner"
+  runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install host tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y clang-18 lld-18 llvm-18 cmake ninja-build curl python3
+      - name: Verify SDK and cross-build libc++ runtime
+        run: bash scripts/ci-bootstrap.sh
+      - name: Upload text provenance only
+        uses: actions/upload-artifact@v4
+        with:
+          name: bootstrap-provenance
+          path: ci-results/bootstrap-manifest.txt
+          if-no-files-found: error

@@ -30,7 +30,7 @@ It does not package, cache, run games or use private assets.
 | Toolchain | OpenOrbis + `orbis-sdk-v1`, LLVM 18 | OpenOrbis + PacBrew in a container, clang 21 |
 | GPU driver | prebuilt Mesa RADV from `orbis-sdk-v1` | Mesa built from source with DolphinPS4 patches |
 | Runtime | `orbis-compat` | DolphinPS4 runtime |
-| Output | ELF, OELF, EBOOT checked | not yet examined |
+| Output | ELF, OELF, EBOOT checked | ELF only: 76.8 MB, 11 PS4 libs (main's 9 plus libSceLibcInternal and libSceRandom); no OELF/EBOOT yet |
 
 ## Unverified assumptions in the workflow
 

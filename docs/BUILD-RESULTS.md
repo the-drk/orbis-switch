@@ -263,3 +263,18 @@ prove current clean-build reproducibility or correctness on our console.
   headers were not collected in this run.
 - This is compilation and linking only. No EBOOT/package was made, nothing was loaded on a console, and no
   performance or compatibility result exists for this target. Its imports have not been compared with the main target.
+
+## ps4-switch-emu core build, re-run with ELF inspection on `claude/run-pse-core` (cb1b9c8; run ID not recorded): PASS
+
+- Same pinned sources; the new inspection step ran and was uploaded as text.
+- `./bin/eden-cli`: 76,793,504 bytes; ELF64 x86-64, type DYN, entry 0x20, 10 program headers, 5,519 section headers
+  (debug info); SHA-256 `d6669001f681af7896a4fe04d70a3cb846644998b0614c97dfce96486b1b157f`.
+- The SHA-256 differs from run 46529446460 (`7cde70d8...`) for identical source pins, so this build is not
+  bit-for-bit reproducible between runs (cause not investigated).
+- NEEDED (all `.so`): libSceVideoOut, libSceAudioOut, libScePad, libSceSystemService, libSceGnmDriver, libkernel,
+  libSceLibcInternal, libSceUserService, libSceSysmodule, libSceNet, libSceRandom. Compared with the main target's
+  nine, all nine appear here; this target also needs libSceLibcInternal and libSceRandom.
+- 242 undefined dynamic symbols (`llvm-readelf-21 --dyn-syms`, column "UND"). The main target's 187 were counted on
+  its converted OELF with an SCE-aware decoder, so the two numbers are not directly comparable.
+- Not established: whether those two extra libraries and the symbols resolve on any console firmware, the converted
+  OELF/SELF, an EBOOT, a package, or any run on a console.

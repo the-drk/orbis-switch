@@ -140,12 +140,14 @@ listed separately so a source edit is not mistaken for a working feature.
   permissions in a submodule; see `docs/BUILD-RESULTS.md`. This shows the code
   compiles and links, not that it runs on a PS4 or is faster than the main target.
   [Evidence: run 46529446460](https://github.com/the-drk/orbis-switch/actions/runs/46529446460).
+- **Inspected the second target's ELF.** A re-run (run ID not recorded) added size, header,
+  required libraries and an undefined-symbol count to the manifest: 76,793,504 bytes,
+  11 PS4-named library dependencies (the main target's 9, plus `libSceLibcInternal`
+  and `libSceRandom`), 242 undefined dynamic symbols. This is static inspection of an
+  intermediate ELF, not import resolution, a SELF/EBOOT or a console result.
 
 ### Implemented, awaiting validation
 
-- Extended the second-target manifest with the ELF's size, header, required
-  libraries and undefined-symbol count, to compare imports with the main target.
-  Not yet run. See [second-target notes](docs/PSE-CORE-TARGET.md).
 - Changed this fork's user-data root to `/data/orbis-switch` without automatic
   migration or modification of upstream `/data/edenps4`. Fresh build pending.
 - Added hosted PkgTool candidate creation from the explicit staging descriptor.

@@ -58,3 +58,16 @@ prove current clean-build reproducibility or correctness on our console.
 - Add Clang `-nostdlibinc` to runtime flags to exclude host system include
   directories while keeping compiler builtin headers. Explicit SDK/compatibility
   include directories remain. This isolation change is pending validation.
+
+## Run 46486346065 (baad33a): PASS
+
+- Host ownership fixture passed with both sanitizers; script syntax checks passed.
+- Public SDK verification and pinned LLVM checkout passed.
+- PS4 libc++ and libc++abi static libraries built and installed successfully.
+  Excluding Linux host system-header paths cleared the previous random.cpp error.
+- Text provenance manifest uploaded successfully with source/tool versions and
+  SDK/library hashes. Runtime binaries were not uploaded.
+- Runtime job: 56 seconds; host-tests job: 19 seconds. Overall run succeeded.
+- Artifact upload emitted a Node 20 deprecation warning; it did not fail.
+- This establishes a cross-build foundation, not PS4 runtime execution, emulator
+  linking, PKG validation or playable games.

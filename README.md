@@ -18,7 +18,7 @@ not writing a new Switch emulator from scratch.
 | Source and credits | Starting source imported; upstream revisions and licenses recorded |
 | Automated host test | Texture-ownership test fixture passed with memory/undefined-behavior checks |
 | SDK download | Public SDK checksum verified successfully on GitHub Actions |
-| PS4 C++ runtime | Thread selection cleared; fixing Linux host-header contamination |
+| PS4 C++ runtime | Static libc++ and libc++abi cross-build and installation passed |
 | Complete emulator build | Not reached |
 | Installable PS4 package | Not reached |
 | Console tests and game performance | Not tested by this project |
@@ -49,7 +49,7 @@ listed separately so a source edit is not mistaken for a working feature.
 
 - **Published the starting repository** with source provenance, upstream credits
   and component licenses. No keys, firmware or commercial games were uploaded.
-- **Passed the imported texture-ownership fixture in four hosted runs** using AddressSanitizer
+- **Passed the imported texture-ownership fixture in five hosted runs** using AddressSanitizer
   and UndefinedBehaviorSanitizer. These checks help catch invalid memory access
   and undefined behavior in the test; they do not validate the complete renderer.
   [Evidence: run 46484301550](https://github.com/the-drk/orbis-switch/actions/runs/46484301550).
@@ -61,6 +61,11 @@ listed separately so a source edit is not mistaken for a working feature.
   pthreads for both runtime libraries. Compilation advanced to a separate
   host-header problem; the complete runtime still does not build.
   [Evidence: run 46485907429](https://github.com/the-drk/orbis-switch/actions/runs/46485907429).
+- **Built and installed the PS4 C++ runtime libraries successfully.** Excluding
+  Linux system-header paths fixed the cross-build. Actions produced static
+  libc++ and libc++abi libraries and uploaded a text manifest with source and
+  library hashes. This verifies compilation, not execution on a PS4.
+  [Evidence: run 46486346065](https://github.com/the-drk/orbis-switch/actions/runs/46486346065).
 - **Verified the public PS4 SDK archive and fetched the pinned LLVM source.**
   An incorrect initial SDK hash was corrected using both the publisher's checksum
   and GitHub's asset digest. Verification now passes without bypassing checks.
@@ -72,17 +77,13 @@ listed separately so a source edit is not mistaken for a working feature.
   relative to this repository. Some inherited packaging/reference scripts still
   need adaptation.
 - Made the Eden source checksum mandatory: an unexpected archive stops the fetch.
-- Disabled automatic host system-header lookup in the runtime cross-build,
-  while retaining compiler builtin headers and explicit PS4 SDK includes.
-  Validation is pending.
 
-### Current blocker
+### Current stage
 
-The runtime build accidentally found the Linux runner's `linux/random.h`,
-then failed on `asm/types.h`. The next fix isolates SDK header lookup rather
-than adding Linux kernel headers to a PS4 build. Thread selection and the
-file-copy patch are no longer blocking the last run. No complete runtime build
-or emulator package has passed yet.
+The runtime bootstrap now passes. Next we need the remaining PS4 dependency
+libraries, followed by the complete emulator build. No emulator package or
+console execution has passed yet. The artifact upload step emitted a Node 20
+deprecation warning, but completed successfully; it was not a build failure.
 
 Failed attempts and their causes remain in [build results](docs/BUILD-RESULTS.md).
 

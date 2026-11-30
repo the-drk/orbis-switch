@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+mkdir -p ci-results
+bash scripts/fetch-eden.sh
+{
+  echo "project_commit=$(git rev-parse HEAD)"
+  echo 'eden_base=5f142c7926d0c7fcbbd0ce30794d72f638a43b2a'
+  sha256sum deps/eden-5f142c79.tar.gz patches/eden/*.patch
+} > ci-results/core-inputs-manifest.txt
+bash configure-eden.sh
+cmake --build build-eden --target eden-ps4 --parallel 2
+find build-eden -type f -name eden-ps4 -print > ci-results/core-output-paths.txt
+test -s ci-results/core-output-paths.txt
+while IFS= read -r elf; do
+  file "$elf"
+  llvm-readelf-18 -h "$elf"
+  sha256sum "$elf"
+done < ci-results/core-output-paths.txt > ci-results/core-output-manifest.txt

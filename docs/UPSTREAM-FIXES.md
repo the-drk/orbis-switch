@@ -39,3 +39,7 @@ b91984737a7482f2ba730334fb62ac389c6c8fa8. This does not resolve the workspace
 instructions. Need an explicit user decision on instructions for their independent
 fork, or a maintained base whose workspace policies allow this work. Do not
 remove upstream policy files or submit prohibited contributions upstream.
+
+The owner subsequently explicitly authorized AI-assisted integration in their
+independent fork. AGENTS.md records this exception; upstream policy files remain
+unchanged and no upstream contributions are authorized by this decision.

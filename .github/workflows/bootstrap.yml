@@ -1,4 +1,4 @@
-name: Public bootstrap and host checks
+name: Public core bring-up and host checks
 on:
   workflow_dispatch:
 permissions:
@@ -13,25 +13,28 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          bash -n scripts/ci-bootstrap.sh scripts/ci-dependencies.sh tools/env-build.sh configure-eden.sh tools/ps4-cc.sh scripts/fetch-eden.sh
+          bash -n scripts/ci-bootstrap.sh scripts/ci-dependencies.sh scripts/ci-core.sh tools/env-build.sh configure-eden.sh tools/ps4-cc.sh scripts/fetch-eden.sh
           mkdir -p "$RUNNER_TEMP/orbis-tests"
           clang++ -std=c++20 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer \
             tests/ps4_owner_test.cpp -o "$RUNNER_TEMP/orbis-tests/owner"
           "$RUNNER_TEMP/orbis-tests/owner"
   runtime:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v5
       - name: Install host tools
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y clang-18 lld-18 llvm-18 cmake ninja-build curl python3 perl make gcc pkg-config
+          sudo apt-get install -y clang-18 lld-18 llvm-18 cmake ninja-build curl python3 perl make gcc pkg-config glslang-tools spirv-tools libtool autoconf automake nasm
       - name: Verify SDK and cross-build libc++ runtime
         run: bash scripts/ci-bootstrap.sh
       - name: Build pinned OpenSSL and FFmpeg for PS4
         run: bash scripts/ci-dependencies.sh
+      - name: Fetch patched Eden and build PS4 frontend
+        run: bash scripts/ci-core.sh
       - name: Upload text provenance only
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: bootstrap-provenance

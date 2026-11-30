@@ -4,7 +4,7 @@ set -euo pipefail
 R="$(cd "$(dirname "$0")" && pwd)"
 source "$R/tools/env-build.sh"
 unset OO_PS4_TOOLCHAIN
-cmake -S $R/deps/eden -B $R/build-eden -G Ninja \
+cmake -S "$R/deps/eden" -B "$R/build-eden" -G Ninja \
  -DCMAKE_TOOLCHAIN_FILE="$R/toolchain/eden-ps4.cmake" -DPS4_BUILD_PKG=OFF \
  -DCMAKE_BUILD_TYPE=Release -DENABLE_LTO=OFF -DENABLE_QT=OFF -DYUZU_CMD=OFF -DYUZU_ROOM=OFF \
  -DYUZU_ROOM_STANDALONE=OFF -DYUZU_TESTS=OFF -DBUILD_TESTING=OFF -DENABLE_OPENGL=OFF -DENABLE_CUBEB=OFF \

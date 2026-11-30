@@ -21,7 +21,7 @@ not writing a new Switch emulator from scratch.
 | PS4 C++ runtime | Static libc++ and libc++abi cross-build and installation passed |
 | OpenSSL and FFmpeg | Pinned PS4 dependency builds and installation passed |
 | Complete emulator build | Not reached |
-| Core integration policy | Blocked pending explicit decision; pinned Eden source prohibits AI work |
+| Core integration policy | Owner authorized AI-assisted work in this independent fork only |
 | Installable PS4 package | Not reached |
 | Console tests and game performance | Not tested by this project |
 
@@ -84,6 +84,9 @@ listed separately so a source edit is not mistaken for a working feature.
   relative to this repository. Some inherited packaging/reference scripts still
   need adaptation.
 - Made the Eden source checksum mandatory: an unexpected archive stops the fetch.
+- Added the full core-build stage: verify the pinned Eden archive, apply the
+  inherited PS4 patch stack, configure and build the PS4 frontend with two jobs.
+  Compilation/linking is pending; only text manifests are uploaded.
 
 ### Current stage
 
@@ -92,13 +95,9 @@ complete emulator build against these libraries. No emulator package or
 console execution has passed yet. The artifact upload step emitted a Node 20
 deprecation warning, but completed successfully; it was not a build failure.
 
-**Core integration is paused for a policy decision.** The exact Eden revision
-selected by the nx/ProsperoEden baseline also contains an `AGENTS.md` prohibiting
-AI-assisted work. Earlier notes identified this issue in newer forks but did
-not establish that the older baseline avoided it. Our project instructions say
-to respect imported policies. No core-build workflow has been added or launched,
-and no policy file has been removed. This is a workspace-policy issue, not a
-claim that the GPL license prohibits independent forks.
+The owner explicitly authorized AI-assisted core integration for this independent
+fork. Upstream policy files remain intact; no prohibited upstream contributions
+will be submitted. Core build validation remains pending.
 
 Failed attempts and their causes remain in [build results](docs/BUILD-RESULTS.md).
 
@@ -118,7 +117,7 @@ reported by the original projects is **not** a result from this repository.
 ## Building and testing
 
 The manual [bootstrap workflow](.github/workflows/bootstrap.yml) currently runs a
-host ownership test and attempts PS4 C++ runtime, OpenSSL and FFmpeg builds. It
+host ownership test and attempts PS4 C++ runtime, OpenSSL, FFmpeg and core builds. It
 uploads only text build manifests, **not an emulator package**. It does not run
 games or use private assets.
 

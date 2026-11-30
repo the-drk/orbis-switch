@@ -17,6 +17,7 @@ test -s "$elf"
 llvm-readelf-18 --file-header --program-headers --dynamic --wide \
   build-eden/bin/eden-ps4.oelf > ci-results/converted-loader-manifest.txt
 python3 scripts/inspect-orbis-imports.py > ci-results/orbis-imports-manifest.txt
+python3 scripts/stage-package.py > ci-results/package-stage-manifest.txt
 
 # Record the exact pinned bundle's conversion/packaging implementation, not
 # assumptions based on the porting kit's moving default branch.

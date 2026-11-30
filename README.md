@@ -125,6 +125,11 @@ listed separately so a source edit is not mistaken for a working feature.
 
 ### Implemented, awaiting validation
 
+- Generated package metadata/icon and an explicit EBOOT-only runtime file list
+  (plus metadata) are now checked in hosted staging; validation pending. The
+  project ID is provisional, inherited user-data paths remain unchanged, and
+  no installable PKG is produced.
+
 - Replaced original-machine paths in the main build configuration with paths
   relative to this repository. Some inherited packaging/reference scripts still
   need adaptation.

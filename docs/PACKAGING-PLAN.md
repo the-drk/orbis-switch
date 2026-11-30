@@ -2,6 +2,18 @@
 
 This is a plan, not an installable-package or console-test result.
 
+## Implemented staging check (validation pending)
+
+`scripts/stage-package.py` generates a minimal stage with only EBOOT, generated
+SFO metadata and an original 512x512 geometric icon, plus a GP4 descriptor. It
+reads SFO values back and checks the explicit GP4 file list and EBOOT copy hash.
+`ORSW00001` / `IV0000-ORSW00001_00-ORBISSWITCH000000` are provisional development
+identifiers, distinct from upstream EDPS00001, not globally reserved or verified
+against the user's installed titles. The GP4 has not been accepted by PkgTool.
+No module, homebrew binary, key, firmware or game is included. The inherited
+`/data/edenps4` path is unchanged: do not install a candidate alongside upstream
+until data isolation/migration is resolved. No PKG creation is enabled yet.
+
 ## Current inputs
 
 - Hosted builds generate ELF, converted OELF and fake-signed EBOOT. Cache reuse

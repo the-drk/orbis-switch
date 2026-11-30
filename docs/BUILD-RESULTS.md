@@ -10,3 +10,14 @@
   `f4f079a4df334b46a76996f895283904283d6a006f97102aafaa53d4ecfc9622`.
   Bootstrap pin corrected to this value; checksum enforcement remains mandatory.
 - No runtime build, emulator build or hardware execution passed in this run.
+
+## Run 46484301550 (fabfc6e)
+
+- Host ownership fixture passed under both sanitizers again.
+- SDK archive verification passed; pinned LLVM commit fetched successfully.
+- Bootstrap stopped before CMake: the adaptation expected a Linux preprocessor
+  guard, but LLVM 18.1.8 uses `__has_include(<sys/sendfile.h>)`.
+- Correct the exact single guard to exclude Orbis, whose sendfile ABI differs
+  from the four-argument Linux call used in this libc++ implementation.
+- Update checkout to v5 to remove the Node 20 deprecation warning. That warning
+  was not the cause of this failure.

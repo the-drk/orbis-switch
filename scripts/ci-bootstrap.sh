@@ -26,9 +26,9 @@ python3 - <<'PY'
 from pathlib import Path
 p = Path('deps/llvm-project/libcxx/src/filesystem/operations.cpp')
 s = p.read_text()
-old = '#if defined(__linux__)'
-assert old in s, 'LLVM sendfile guard changed'
-p.write_text(s.replace(old, '#if defined(__linux__) && !defined(__ORBIS__)', 1))
+old = '#if __has_include(<sys/sendfile.h>)'
+assert s.count(old) == 1, 'LLVM sendfile guard changed'
+p.write_text(s.replace(old, old + ' && !defined(__ORBIS__)', 1))
 PY
 cmake -S deps/llvm-project/runtimes -B build-libcxx -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE="$ROOT/toolchain/runtimes-ps4.cmake" -DCMAKE_BUILD_TYPE=Release \

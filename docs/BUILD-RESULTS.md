@@ -1,5 +1,21 @@
 # Hosted validation results
 
+## Package staging: run 46521132315 (f98b8a8): PASS
+
+- Cache restored/hash-verified; build stages skipped. Runtime inspection job:
+  40s; fresh host tests: 10s. Existing SCE import and SELF checks passed.
+- Generated SFO read-back matches the declared development metadata: title ID
+  ORSW00001, version 00.01, content ID IV0000-ORSW00001_00-ORBISSWITCH000000.
+- Explicit package payload is EBOOT + 504-byte param.sfo + 5,242-byte original
+  generated icon. The 623-byte GP4 descriptor lists only those three files.
+- Staged EBOOT SHA-256 matches source:
+  `8ab03172bab97fd02d72a4e1b92b5261b01fc2561924aadd976b95c49bd912be`.
+  This is the newer cached clean build, not the older EBOOT hash recorded for
+  run 46503533446; original cache provenance remains preserved.
+- No PkgTool invocation/acceptance, PKG creation, title-ID collision check,
+  user-data isolation or console execution established. Only text uploaded as
+  workflow artifacts; private assets and system modules excluded.
+
 ## SCE import consistency: run 46513717737 (4c14403): PASS
 
 - Host checks passed in 16s; full runtime/build/inspection job passed in 38m27s.

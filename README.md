@@ -123,12 +123,18 @@ listed separately so a source edit is not mistaken for a working feature.
   and GitHub's asset digest. Verification now passes without bypassing checks.
   [Evidence: run 46484301550](https://github.com/the-drk/orbis-switch/actions/runs/46484301550).
 
+- **Passed minimal package-staging checks.** Generated SFO values read back
+  correctly, the GP4 descriptor lists only EBOOT/metadata/icon, and the staged
+  EBOOT matches its source hash. Host tests and existing static checks passed;
+  the cached runtime job took 40s. PkgTool has not yet accepted or built this
+  descriptor, and this is not an installable package or console result.
+  [Evidence: run 46521132315](https://github.com/the-drk/orbis-switch/actions/runs/46521132315).
+
 ### Implemented, awaiting validation
 
-- Generated package metadata/icon and an explicit EBOOT-only runtime file list
-  (plus metadata) are now checked in hosted staging; validation pending. The
-  project ID is provisional, inherited user-data paths remain unchanged, and
-  no installable PKG is produced.
+- PkgTool acceptance and actual PKG creation remain unvalidated. The project ID
+  is provisional, inherited user-data paths remain unchanged, and no installable
+  PKG is produced.
 
 - Replaced original-machine paths in the main build configuration with paths
   relative to this repository. Some inherited packaging/reference scripts still

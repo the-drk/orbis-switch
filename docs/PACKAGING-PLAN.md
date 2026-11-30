@@ -2,7 +2,11 @@
 
 This is a plan, not an installable-package or console-test result.
 
-## Implemented staging check (validation pending)
+## Validated minimal staging check
+
+Run 46521132315 (f98b8a8) passed SFO read-back, explicit staging allowlist,
+GP4 path-list and EBOOT-copy hash checks. Runtime job: 40s with cache reuse;
+host tests: 10s. This is internal staging validation, not PkgTool acceptance.
 
 `scripts/stage-package.py` generates a minimal stage with only EBOOT, generated
 SFO metadata and an original 512x512 geometric icon, plus a GP4 descriptor. It

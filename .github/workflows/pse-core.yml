@@ -4,6 +4,8 @@ name: ps4-switch-emu core build (second target)
 # target from bootstrap.yml: different toolchain (clang 21 + its own Mesa build vs. orbis-sdk-v1 on LLVM 18).
 # It uploads text manifests only, never a package, and runs no games or private assets.
 on:
+  push:
+    branches: [claude/run-pse-core]
   workflow_dispatch:
     inputs:
       jobs:
@@ -44,7 +46,7 @@ jobs:
       - name: Build container, PS4 sysroot and Mesa driver
         shell: bash
         env:
-          JOBS: ${{ inputs.jobs }}
+          JOBS: ${{ inputs.jobs || '4' }}
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/pse"
@@ -53,7 +55,7 @@ jobs:
       - name: Build the emulator
         shell: bash
         env:
-          JOBS: ${{ inputs.jobs }}
+          JOBS: ${{ inputs.jobs || '4' }}
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/pse"

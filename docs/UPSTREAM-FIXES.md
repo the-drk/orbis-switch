@@ -62,3 +62,23 @@ tools explicitly. Both PS5 FFmpeg wrappers similarly add SDK tools to PATH,
 but their SDK paths are not applicable here. Use the installed LLVM 18 bin
 directory for this SDK's unversioned lookups and preflight tools before fetch.
 This also avoids accidentally selecting another host clang version.
+
+## Missing LZ4 at final link (run 46490951330)
+
+- nx-on-orbis and Orbis-EDEN `configure-eden.sh` force bundled zstd/Boost/fmt,
+  but not LZ4; they do not supply a fix for this runner's missing `-llz4`.
+- Eden4's `eden/ps4/build.sh` has no explicit LZ4/bundled override. Its core
+  contains the same LZ4 finder/CPM mechanism; no matching script fix found.
+- PS4 Switch Emu's `scripts/build-eden.sh` and Linux libc++ variant use
+  `CPMUTIL_FORCE_BUNDLED=ON`. Bundling applies here, but a package-specific
+  override is narrower and preserves our validated OpenSSL/FFmpeg selections.
+- Both ProsperoEden native build scripts force zstd/Boost/fmt but not LZ4.
+  Encore additionally stages a CMake minimum-policy-only LZ4 fix for newer
+  CMake. That is not the observed missing-library error; do not import it or
+  PS5 SDK/ABI flags without a matching failure.
+- Inspected pinned Eden `CMakeLists.txt`, `cpmfile.json`, `CPMUtil.cmake` and
+  `CMakeModules/find/Findlz4.cmake`: `lz4_FORCE_BUNDLED` bypasses system lookup;
+  `lz4_ADDED` aliases `lz4::lz4` to `lz4_static`. The source is checksum-pinned
+  at `ebb370ca83`, with public headers provided by its target. Use this option
+  and disable the unused LZ4 CLI. This is a PS4 source cross-build, not linking
+  against a Linux host archive. Hosted validation is pending.

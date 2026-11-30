@@ -106,3 +106,19 @@ prove current clean-build reproducibility or correctness on our console.
 - A subsequent unset Ninja message occurred after the toolchain failure;
   do not treat it as an independently proven missing-package issue.
 - Overall run failed before core configuration completed. Retry pending.
+
+## Run 46490951330 (8c5331d): FAIL
+
+- Host tests, SDK verification, C++ runtime, OpenSSL and FFmpeg builds passed.
+- LLVM 18 PATH fix passed: core configuration completed and compilation reached
+  `[1544/1545] Linking CXX executable bin/eden-ps4`.
+- Fatal error: `ld.lld: error: unable to find library -llz4`. The link selected
+  a bare system-library name rather than a built PS4 LZ4 archive. Eden's finder
+  can accept host pkg-config metadata; the log alone does not establish exactly
+  which metadata supplied this selection. Installing a Linux library is not a fix.
+- Force `lz4_FORCE_BUNDLED=ON`, using Eden's checksum-pinned source
+  `lz4/lz4@ebb370ca83` and its `lz4_static` target/matching headers. Disable the
+  unused CLI. Build the archive first and record its hash/member list so later
+  linker failures do not hide whether LZ4 itself built. Validation pending.
+- Runtime job failed after 37m27s. Nullability warnings were not the fatal error.
+  Executable linking, EBOOT creation, packaging and console execution did not pass.

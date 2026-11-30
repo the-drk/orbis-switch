@@ -16,6 +16,18 @@ bash scripts/fetch-eden.sh
   sha256sum deps/eden-5f142c79.tar.gz patches/eden/*.patch
 } > ci-results/core-inputs-manifest.txt
 bash configure-eden.sh
+# Fail early if LZ4 falls back to a system package instead of the PS4 target.
+cmake --build build-eden --target lz4_static --parallel 2
+find build-eden -type f -name liblz4.a -print > ci-results/lz4-output-paths.txt
+test -s ci-results/lz4-output-paths.txt
+{
+  echo 'lz4_source=lz4/lz4@ebb370ca83 (checksum pinned by Eden cpmfile.json)'
+  while IFS= read -r archive; do
+    test -s "$archive"
+    sha256sum "$archive"
+    llvm-ar t "$archive"
+  done < ci-results/lz4-output-paths.txt
+} > ci-results/lz4-output-manifest.txt
 cmake --build build-eden --target eden-ps4 --parallel 2
 find build-eden -type f -name eden-ps4 -print > ci-results/core-output-paths.txt
 test -s ci-results/core-output-paths.txt

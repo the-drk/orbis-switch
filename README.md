@@ -21,7 +21,7 @@ not writing a new Switch emulator from scratch.
 | PS4 C++ runtime | Static libc++ and libc++abi cross-build and installation passed |
 | OpenSSL and FFmpeg | Pinned PS4 dependency builds and installation passed |
 | Eden source preparation | Archive checksum and all 27 PS4 patches passed |
-| Complete emulator build | Not reached |
+| Complete emulator build | Configuration and compilation reached final link; blocked by missing LZ4 library |
 | Core integration policy | Owner authorized AI-assisted work in this independent fork only |
 | Installable PS4 package | Not reached |
 | Console tests and game performance | Not tested by this project |
@@ -77,6 +77,11 @@ listed separately so a source edit is not mistaken for a working feature.
 - **Verified the Eden archive and applied all 27 PS4 patches.** The core step
   then stopped on a logging pipeline before configuration, not a compiler error.
   [Evidence: run 46489341511](https://github.com/the-drk/orbis-switch/actions/runs/46489341511).
+- **Configured and compiled through to the final emulator link.** Exposing
+  LLVM 18's tools fixed SDK discovery. The build reached step 1544/1545, then
+  failed because the linker could not find LZ4, a compression library. This is
+  compilation progress, not a successfully built executable.
+  [Evidence: run 46490951330](https://github.com/the-drk/orbis-switch/actions/runs/46490951330).
 - **Verified the public PS4 SDK archive and fetched the pinned LLVM source.**
   An incorrect initial SDK hash was corrected using both the publisher's checksum
   and GitHub's asset digest. Verification now passes without bypassing checks.
@@ -87,19 +92,17 @@ listed separately so a source edit is not mistaken for a working feature.
 - Replaced original-machine paths in the main build configuration with paths
   relative to this repository. Some inherited packaging/reference scripts still
   need adaptation.
-- Made the Eden source checksum mandatory: an unexpected archive stops the fetch.
-- Added the full core-build stage: verify the pinned Eden archive, apply the
-  inherited PS4 patch stack, configure and build the PS4 frontend with two jobs.
-  Compilation/linking is pending; only text manifests are uploaded.
-- Replaced a fragile `git log | head` pipeline with `git log -3` after it
-  caused exit 141. The retry reached CMake, which could not find the SDK's
-  unversioned `llvm-ar` command. Added the installed LLVM 18 tool directory to
-  the core stage's PATH; validation is pending.
+- Force the pinned LZ4 source to build as a PS4 static library with matching
+  headers, rather than accepting a system package. Disable its unused command-line
+  program and build/check its archive before the emulator. Retry pending; only
+  text manifests are uploaded.
 
 ### Current stage
 
-The runtime, OpenSSL and FFmpeg dependency builds now pass. Next is the
-complete emulator build against these libraries. No emulator package or
+The runtime, OpenSSL and FFmpeg dependency builds pass, and core configuration
+and compilation reached the final executable link. The current blocker is a
+missing LZ4 target library; the bundled-source fix is awaiting validation.
+No emulator package or
 console execution has passed yet. The artifact upload step emitted a Node 20
 deprecation warning, but completed successfully; it was not a build failure.
 

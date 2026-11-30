@@ -4,7 +4,7 @@
 // Personal port, not affiliated with the Eden project. The boot sequence follows Eden's own
 // command-line frontend (src/yuzu_cmd/yuzu.cpp) and ProsperoEden's PS5 frontend.
 //
-// Files, all under /data/edenps4:
+// Files, all under /data/orbis-switch:
 //   keys/prod.keys (+ title.keys)     the console's keys, dumped from the user's Switch
 //   firmware/*.nca                    the firmware, dumped from the user's Switch (copied into
 //                                     nand/system/Contents/registered the first time)

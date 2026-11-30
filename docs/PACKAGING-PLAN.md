@@ -15,8 +15,10 @@ reads SFO values back and checks the explicit GP4 file list and EBOOT copy hash.
 identifiers, distinct from upstream EDPS00001, not globally reserved or verified
 against the user's installed titles. The GP4 has not been accepted by PkgTool.
 No module, homebrew binary, key, firmware or game is included. The inherited
-`/data/edenps4` path is unchanged: do not install a candidate alongside upstream
-until data isolation/migration is resolved. No PKG creation is enabled yet.
+`/data/edenps4` path was inherited; the frontend now selects `/data/orbis-switch`
+(fresh-build validation pending). No automatic migration touches existing data.
+Hosted-only candidate PKG creation is now enabled for validation; publication and
+console installation are not. The title ID still requires an installed-app check.
 
 ## Current inputs
 

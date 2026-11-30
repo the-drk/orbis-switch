@@ -19,7 +19,8 @@ jobs:
         run: |
           set -euo pipefail
           bash -n scripts/ci-bootstrap.sh scripts/ci-dependencies.sh scripts/ci-core.sh scripts/ci-inspect.sh tools/env-build.sh configure-eden.sh tools/ps4-cc.sh scripts/fetch-eden.sh
-          python3 -c "import ast; from pathlib import Path; ast.parse(Path('scripts/ci-build-cache.py').read_text())"
+          bash -n scripts/ci-package.sh
+          python3 -c "import ast; from pathlib import Path; [ast.parse(Path(p).read_text()) for p in ('scripts/ci-build-cache.py', 'scripts/stage-package.py', 'scripts/inspect-orbis-imports.py')]"
           mkdir -p "$RUNNER_TEMP/orbis-tests"
           clang++ -std=c++20 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer \
             tests/ps4_owner_test.cpp -o "$RUNNER_TEMP/orbis-tests/owner"
@@ -72,6 +73,8 @@ jobs:
         with:
           path: .ci-build-cache
           key: ${{ steps.cache-key.outputs.key }}
+      - name: Attempt candidate PKG build without publication
+        run: bash scripts/ci-package.sh
       - name: Upload text provenance only
         if: always()
         uses: actions/upload-artifact@v4

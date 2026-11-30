@@ -10,9 +10,9 @@
 namespace Ps4 {
 
 /// Every directory the frontend uses, created on start.
-inline constexpr const char* DataDir = "/data/edenps4";
+inline constexpr const char* DataDir = "/data/orbis-switch";
 
-/// Opens /data/edenps4/boot.log (the previous one becomes boot.old.log). Runs from a static
+/// Opens /data/orbis-switch/boot.log (the previous one becomes boot.old.log). Runs from a static
 /// constructor before main; calling it again does nothing.
 void OpenBootLog();
 /// Starts the frame watchdog thread (see ArmHangWatch).

@@ -132,6 +132,11 @@ listed separately so a source edit is not mistaken for a working feature.
 
 ### Implemented, awaiting validation
 
+- Changed this fork's user-data root to `/data/orbis-switch` without automatic
+  migration or modification of upstream `/data/edenps4`. Fresh build pending.
+- Added hosted PkgTool candidate creation from the explicit staging descriptor.
+  Validation pending; no binary package upload or console installation enabled.
+
 - PkgTool acceptance and actual PKG creation remain unvalidated. The project ID
   is provisional, inherited user-data paths remain unchanged, and no installable
   PKG is produced.

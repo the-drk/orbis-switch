@@ -101,6 +101,12 @@ listed separately so a source edit is not mistaken for a working feature.
   Linux library names. This is static inspection, not full import resolution,
   an installable package, or console-loader validation.
   [Evidence: run 46503533446](https://github.com/the-drk/orbis-switch/actions/runs/46503533446).
+- **Verified build-cache reuse.** With unchanged build inputs, Actions restored
+  and hash-checked the original outputs, skipped runtime/dependency/core builds,
+  and passed fresh host tests and EBOOT inspection. The runtime job dropped from
+  21m52s to 51s (about 26 times faster for this pair of runs). This speeds up
+  development checks, not emulation on the console.
+  [Evidence: run 46512287743](https://github.com/the-drk/orbis-switch/actions/runs/46512287743).
 - **Verified the public PS4 SDK archive and fetched the pinned LLVM source.**
   An incorrect initial SDK hash was corrected using both the publisher's checksum
   and GitHub's asset digest. Verification now passes without bypassing checks.
@@ -114,9 +120,6 @@ listed separately so a source edit is not mistaken for a working feature.
 - Full converted-OELF import resolution and SELF structure validation remain
   open. Package metadata and required runtime assets need review; only a minimal
   EBOOT copy has been staged, not an installable PKG.
-- Exact-input Actions caching successfully populated its public-output allowlist
-  in [run 46508404709](https://github.com/the-drk/orbis-switch/actions/runs/46508404709).
-  Cache-hit restoration/build skipping and time savings remain under validation.
 
 ### Current stage
 

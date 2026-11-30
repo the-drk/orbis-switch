@@ -1,5 +1,17 @@
 # Hosted validation results
 
+## Cache reuse: run 46512287743 (5bc4b8f): PASS
+
+- Exact-input cache restored; allowlisted output hashes verified and original
+  build provenance preserved.
+- Runtime, OpenSSL/FFmpeg and Eden build steps skipped as intended. Snapshot
+  and save skipped on this cache hit. Fresh static inspection/staging passed.
+- Host fixture/syntax checks passed in 23s. Runtime job passed in 51s versus
+  21m52s for population run 46508404709: approximately 26x faster, 96% less time
+  for these runtime jobs. Future times depend on runner/tool/cache availability.
+- Only text workflow artifacts uploaded. Public executable outputs remain in
+  the explicitly authorized Actions cache. No console or game test occurred.
+
 ## Cache population: run 46508404709 (5bc4b8f): PASS
 
 - Initial exact-input lookup missed as expected; a full clean build ran.

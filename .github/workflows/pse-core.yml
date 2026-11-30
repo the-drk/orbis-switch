@@ -35,6 +35,11 @@ jobs:
           git clone "$PSE_REPO" "$RUNNER_TEMP/pse"
           git -C "$RUNNER_TEMP/pse" checkout --detach "$PSE_REV"
           git -C "$RUNNER_TEMP/pse" submodule update --init --depth 1
+          # DolphinPS4 tracks all its scripts and compiler wrappers as mode 100644 (no executable files at all)
+          # and ps4-switch-emu runs them directly: works on the author's machine, exit 126 on a Linux runner.
+          chmod +x "$RUNNER_TEMP"/pse/scripts/*.sh "$RUNNER_TEMP"/pse/docker/*.sh \
+            "$RUNNER_TEMP"/pse/vendor/DolphinPS4/toolchain/*.sh "$RUNNER_TEMP"/pse/vendor/DolphinPS4/toolchain/bin/* \
+            "$RUNNER_TEMP"/pse/vendor/DolphinPS4/scripts/*.sh
           mkdir -p ci-results
           {
             echo "ps4-switch-emu $(git -C "$RUNNER_TEMP/pse" rev-parse HEAD)"
@@ -44,7 +49,7 @@ jobs:
       - name: Build container, PS4 sysroot and Mesa driver
         shell: bash
         env:
-          JOBS: ${{ inputs.jobs }}
+          JOBS: ${{ inputs.jobs || '4' }}
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/pse"
@@ -53,7 +58,7 @@ jobs:
       - name: Build the emulator
         shell: bash
         env:
-          JOBS: ${{ inputs.jobs }}
+          JOBS: ${{ inputs.jobs || '4' }}
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/pse"
@@ -68,7 +73,16 @@ jobs:
           docker/run.sh bash -c '
             cd /build/build/eden 2>/dev/null || { echo "no build tree"; exit 0; }
             find . -maxdepth 4 -type f -perm -u+x -name "eden*" ! -name "*.so" | sort | while read -r f; do
-              echo "== $f"; sha256sum "$f"; file "$f"
+              echo "== $f"; sha256sum "$f"; file "$f"; stat -c "size_bytes=%s" "$f"
+              RE=$(command -v llvm-readelf-21 || command -v llvm-readelf || command -v readelf || true)
+              if [ -n "$RE" ]; then
+                echo "-- readelf tool: $RE"
+                "$RE" -h "$f" | head -20
+                echo "-- NEEDED libraries"; "$RE" -d "$f" | grep -i NEEDED || echo "(none)"
+                echo "-- undefined dynamic symbols: $("$RE" --dyn-syms "$f" 2>/dev/null | awk "\$7==\"UND\"" | wc -l)"
+              else
+                echo "no readelf tool found in the container"
+              fi
             done
           ' > "$GITHUB_WORKSPACE/ci-results/pse-core-manifest.txt" 2>&1
           cat "$GITHUB_WORKSPACE/ci-results/pse-core-manifest.txt"

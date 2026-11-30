@@ -1,6 +1,7 @@
 # Second build target: ps4-switch-emu core
 
-**Status: workflow written, never run.** Nothing here has been validated by Actions or on a console.
+**Status: builds on hosted CI (run 46529446460); nothing else validated.** Compiles and links to an `eden-cli` ELF.
+No EBOOT/package, import comparison, console run or performance result exists for this target.
 
 ## Why a second target
 
@@ -33,16 +34,16 @@ It does not package, cache, run games or use private assets.
 
 ## Unverified assumptions in the workflow
 
-- The runner has enough disk (upstream says about 15 GB) and finishes inside the 350-minute limit.
-  Neither was checked; upstream suggests 16 GB RAM, public runners may have less.
-- The executable name matches `eden*`. The manifest step lists whatever it finds and does not fail if empty.
-- The upstream build scripts run unchanged inside Actions' Docker (they use a named volume and `--platform linux/amd64`).
+- ~~Disk and time limit~~: the first passing run fit on a hosted runner and completed inside the limit.
+- ~~Executable name~~: confirmed, `bin/eden-cli`.
+- ~~Upstream scripts unchanged~~: they did not. DolphinPS4 has no executable files, so the workflow runs `chmod +x` on its
+  scripts, toolchain wrappers and the ps4-switch-emu scripts (see BUILD-RESULTS).
 - The upstream `eden/` submodule fetch works with `--depth 1` at the pinned commit.
 
 ## Gates before this target is trusted
 
-1. Dispatch once; record the run in `BUILD-RESULTS.md` whether it passes or fails.
-2. If it links: compare binary size and imports against the main target's ELF using `scripts/ci-inspect.sh` ideas;
+1. Done once (run 46529446460). Keep recording every run in `BUILD-RESULTS.md`.
+2. Compare binary size and imports against the main target's ELF using `scripts/ci-inspect.sh` ideas;
    do not assume the same SDK imports.
 3. Only then consider console tests, under the project rule that console runs need separate approval.
 4. Keep Pro GPU mode and fastmem at upstream defaults. Enabling either needs its own validated step.

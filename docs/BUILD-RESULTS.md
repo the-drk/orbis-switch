@@ -140,3 +140,25 @@ prove current clean-build reproducibility or correctness on our console.
   metadata is not proof of console loader compatibility. Imports/program headers
   and generated EBOOT need explicit inspection; no EBOOT manifest was collected.
 - No binaries/PKGs uploaded, no installable package validated, no console run.
+
+## Run 46503533446 (fe27891): PASS
+
+- Host tests and shell syntax passed; runtime job passed in 19m47s, host job
+  in 11s. All dependency builds and emulator linking passed again.
+- Static inspection collected the ELF header, program headers, dynamic section,
+  undefined dynamic symbols and the pinned SDK conversion/packaging CMake files.
+- ELF NEEDED entries: libSceAudioOut, libScePad, libSceUserService,
+  libSceSystemService, libSceSysmodule, libSceNet, libSceGnmDriver,
+  libSceVideoOut and libkernel (all .so). No Linux library names appear in this
+  dependency list; this does not establish per-symbol console availability.
+- Intermediate ELF retains `/libexec/ld-elf.so.1`, 16-KiB-aligned LOAD segments,
+  and a TLS segment with zero file size and 0x1138 memory size. The ELF is not
+  the final console SELF; converted output still needs detailed inspection.
+- SDK OELF: 74,991,144 bytes, expected ELF magic; SHA-256
+  `fc3724074bd3cfb275b9d1e99ab2a87dd19b602fbf94dac497b7278f48faac0a`.
+- EBOOT: 55,370,784 bytes, expected Orbis SELF magic 0x1D3D154F;
+  SHA-256 `fb51e524a2f33c794a64f258bce8f2b719000b022e6db757dd5a583ae48b940d`.
+- Minimal staging copied only the generated EBOOT. No param.sfo, icon, modules,
+  ROMFS, private keys, firmware or games staged. Text manifests alone uploaded.
+- Passing file signature/presence checks is not full SELF validation. Import
+  resolution, package requirements, PKG generation and console tests remain open.

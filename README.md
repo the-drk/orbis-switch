@@ -23,6 +23,7 @@ not writing a new Switch emulator from scratch.
 | OpenSSL and FFmpeg | Pinned PS4 dependency builds and installation passed |
 | Eden source preparation | Archive checksum and all 27 PS4 patches passed |
 | Complete emulator build | PS4 frontend compilation and executable linking passed in hosted CI |
+| EBOOT and static inspection | SDK output signatures and minimal EBOOT staging passed; console loading untested |
 | Core integration policy | Owner authorized AI-assisted work in this independent fork only |
 | Installable PS4 package | Not reached |
 | Console tests and game performance | Not tested by this project |
@@ -90,6 +91,13 @@ listed separately so a source edit is not mistaken for a working feature.
   Only text manifests were uploaded; EBOOT/PKG validation and console execution
   are not established by this build.
   [Evidence: run 46498464301](https://github.com/the-drk/orbis-switch/actions/runs/46498464301).
+- **Confirmed SDK EBOOT generation and minimal staging.** A second clean build
+  passed, produced OELF and EBOOT outputs with the expected file signatures,
+  and staged a copy of the EBOOT. Text evidence records program headers,
+  imports and hashes. The ELF lists nine PS4-named library dependencies, not
+  Linux library names. This is static inspection, not full import resolution,
+  an installable package, or console-loader validation.
+  [Evidence: run 46503533446](https://github.com/the-drk/orbis-switch/actions/runs/46503533446).
 - **Verified the public PS4 SDK archive and fetched the pinned LLVM source.**
   An incorrect initial SDK hash was corrected using both the publisher's checksum
   and GitHub's asset digest. Verification now passes without bypassing checks.
@@ -100,19 +108,17 @@ listed separately so a source edit is not mistaken for a working feature.
 - Replaced original-machine paths in the main build configuration with paths
   relative to this repository. Some inherited packaging/reference scripts still
   need adaptation.
-- Executable imports, program headers and EBOOT output still need dedicated
-  inspection before package staging. The current manifest checks the ELF header
-  and hash, not full PS4 loader compatibility.
-- Added a hosted static-inspection stage to record ELF loader metadata/imports,
-  check SDK OELF/EBOOT output presence and magic, and copy only the generated
-  EBOOT into an isolated minimal staging directory. Validation pending; this
-  does not build a PKG or include runtime assets/private files.
+- Full converted-OELF import resolution and SELF structure validation remain
+  open. Package metadata and required runtime assets need review; only a minimal
+  EBOOT copy has been staged, not an installable PKG.
 
 ### Current stage
 
 The runtime, OpenSSL, FFmpeg and bundled LZ4 builds pass, and the emulator
-frontend now compiles and links successfully. Next is executable/import and
-EBOOT inspection, followed by package staging validation. No emulator package or
+frontend compiles and links successfully. Static ELF metadata inspection,
+SDK output signature checks and minimal EBOOT staging passed. Next is converted
+executable/import validation and review of package metadata/runtime requirements.
+No emulator package or
 console execution has passed yet. The artifact upload step emitted a Node 20
 deprecation warning, but completed successfully; it was not a build failure.
 

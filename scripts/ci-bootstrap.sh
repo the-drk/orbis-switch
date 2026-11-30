@@ -8,7 +8,9 @@ archive="$ROOT/sdk-dl/orbis-sdk-v1.tar.gz"
 curl --fail --location --retry 3 --proto '=https' --tlsv1.2 \
   https://github.com/orbis-ports/orbis-porting-kit/releases/download/orbis-sdk-v1/orbis-sdk-v1.tar.gz \
   -o "$archive"
-echo "b86155980a3f47d48f2dec7b55559afc41dcb6039020358ec001f5a0b6ec5639  $archive" | sha256sum --check
+# Release asset 572744939; matches GitHub's SHA-256 digest and the publisher's
+# orbis-sdk-v1.tar.gz.sha256. This is not the repacked GTA4 CI SDK bundle.
+echo "f4f079a4df334b46a76996f895283904283d6a006f97102aafaa53d4ecfc9622  $archive" | sha256sum --check
 tar --no-same-owner -xzf "$archive" -C sdk-dl
 test -f sdk-dl/orbis-sdk-v1/sdk/lib/crt1.o
 test -f sdk-dl/orbis-sdk-v1/orbis-compat/cmake/orbis-tls.ld

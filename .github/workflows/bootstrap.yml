@@ -13,7 +13,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          bash -n scripts/ci-bootstrap.sh tools/env-build.sh
+          bash -n scripts/ci-bootstrap.sh tools/env-build.sh configure-eden.sh tools/ps4-cc.sh scripts/fetch-eden.sh
           mkdir -p "$RUNNER_TEMP/orbis-tests"
           clang++ -std=c++20 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer \
             tests/ps4_owner_test.cpp -o "$RUNNER_TEMP/orbis-tests/owner"

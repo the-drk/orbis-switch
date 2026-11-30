@@ -19,6 +19,7 @@ not writing a new Switch emulator from scratch.
 | Automated host test | Texture-ownership test fixture passed with memory/undefined-behavior checks |
 | SDK download | Public SDK checksum verified successfully on GitHub Actions |
 | PS4 C++ runtime | Static libc++ and libc++abi cross-build and installation passed |
+| OpenSSL and FFmpeg | Pinned PS4 dependency builds and installation passed |
 | Complete emulator build | Not reached |
 | Installable PS4 package | Not reached |
 | Console tests and game performance | Not tested by this project |
@@ -49,7 +50,7 @@ listed separately so a source edit is not mistaken for a working feature.
 
 - **Published the starting repository** with source provenance, upstream credits
   and component licenses. No keys, firmware or commercial games were uploaded.
-- **Passed the imported texture-ownership fixture in five hosted runs** using AddressSanitizer
+- **Passed the imported texture-ownership fixture in six hosted runs** using AddressSanitizer
   and UndefinedBehaviorSanitizer. These checks help catch invalid memory access
   and undefined behavior in the test; they do not validate the complete renderer.
   [Evidence: run 46484301550](https://github.com/the-drk/orbis-switch/actions/runs/46484301550).
@@ -66,6 +67,11 @@ listed separately so a source edit is not mistaken for a working feature.
   libc++ and libc++abi libraries and uploaded a text manifest with source and
   library hashes. This verifies compilation, not execution on a PS4.
   [Evidence: run 46486346065](https://github.com/the-drk/orbis-switch/actions/runs/46486346065).
+- **Built and installed OpenSSL and FFmpeg for PS4.** The pinned source builds
+  passed alongside the C++ runtime and host checks. Actions uploaded text
+  manifests containing source revisions and library hashes. This establishes
+  dependency compilation, not emulator linking or console execution.
+  [Evidence: run 46487214419](https://github.com/the-drk/orbis-switch/actions/runs/46487214419).
 - **Verified the public PS4 SDK archive and fetched the pinned LLVM source.**
   An incorrect initial SDK hash was corrected using both the publisher's checksum
   and GitHub's asset digest. Verification now passes without bypassing checks.
@@ -77,13 +83,11 @@ listed separately so a source edit is not mistaken for a working feature.
   relative to this repository. Some inherited packaging/reference scripts still
   need adaptation.
 - Made the Eden source checksum mandatory: an unexpected archive stops the fetch.
-- Added a hosted build stage for pinned OpenSSL and FFmpeg sources, with two
-  compiler jobs and no target-program execution. Validation is pending.
 
 ### Current stage
 
-The runtime bootstrap now passes. The remaining PS4 dependency libraries are
-the next validation stage, followed by the complete emulator build. No emulator package or
+The runtime, OpenSSL and FFmpeg dependency builds now pass. Next is the
+complete emulator build against these libraries. No emulator package or
 console execution has passed yet. The artifact upload step emitted a Node 20
 deprecation warning, but completed successfully; it was not a build failure.
 

@@ -71,3 +71,16 @@ prove current clean-build reproducibility or correctness on our console.
 - Artifact upload emitted a Node 20 deprecation warning; it did not fail.
 - This establishes a cross-build foundation, not PS4 runtime execution, emulator
   linking, PKG validation or playable games.
+
+## Run 46487214419 (da688a7): PASS
+
+- Host ownership fixture passed under both sanitizers; shell syntax checks passed.
+- Verified SDK and pinned LLVM C++ runtime cross-build passed again.
+- Pinned OpenSSL 3.6.2 and FFmpeg cross-builds and installation passed. The
+  dependency script checked libssl, libcrypto, libavcodec, libavfilter,
+  libavutil and libswscale static archives were present and nonempty.
+- Bootstrap and dependency text manifests uploaded successfully. No SDK,
+  runtime libraries, private assets or package uploaded.
+- Runtime/dependency job: 3 minutes 19 seconds; host-tests: 20 seconds.
+- Node 20 artifact-action warning remains non-fatal.
+- Complete emulator compilation/linking and hardware execution remain untested.

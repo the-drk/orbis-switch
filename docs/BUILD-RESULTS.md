@@ -234,3 +234,16 @@ prove current clean-build reproducibility or correctness on our console.
   ROMFS, private keys, firmware or games staged. Text manifests alone uploaded.
 - Passing file signature/presence checks is not full SELF validation. Import
   resolution, package requirements, PKG generation and console tests remain open.
+
+## ps4-switch-emu core build, first run on `claude/run-pse-core` (fa98936; run ID not recorded): FAIL
+
+- Second-target workflow (`pse-core.yml`). Failed in the "Build container, PS4 sysroot and Mesa driver" step after
+  the container image built; the only warning was Docker's `FromPlatformFlagConstDisallowed` (harmless).
+- Cause: `scripts/setup-toolchain.sh` line 13 runs `vendor/DolphinPS4/toolchain/build-libcxx.sh` directly, and
+  DolphinPS4 stores its scripts as git mode 100644 (no execute bit), so the shell returned
+  `Permission denied` (exit code 126). Verified from the submodule's git index at the pinned commit.
+  The compiler wrappers `toolchain/bin/ps4-cc` and `ps4-c++` have the same mode and would fail next.
+- Upstream check: ps4-switch-emu's own build scripts are mostly 100755; the gap is in the DolphinPS4 submodule.
+  No upstream fix was found; the workaround is workflow-side (`chmod +x` after fetching sources).
+- Fix applied, awaiting validation: `chmod +x` on ps4-switch-emu `scripts/*.sh`, `docker/*.sh` and
+  DolphinPS4 `toolchain/*.sh`, `toolchain/bin/*`. No build output, package or console result exists for this target.

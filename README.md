@@ -1,58 +1,133 @@
 # Orbis Switch
 
-An independent, experimental PS4 Pro Switch-emulation integration project based
-on nx-on-orbis, with selected reference tools from Eden4, PS4 Switch Emu and
-Orbis-EDEN. GPL-3.0-or-later; component licenses and credits are preserved.
+**Working toward Switch emulation on a jailbroken PS4 Pro, one tested step at a time.**
 
-**Development baseline only. No build or console test of this repository has
-been completed. No performance improvement or commercial-game compatibility is
-claimed. There is no downloadable release yet.**
+Orbis Switch is an independent, experimental project built on
+[nx-on-orbis](https://github.com/alechurri/nx-on-orbis), with selected tools from
+Eden4, PS4 Switch Emu and Orbis-EDEN. We are starting from existing emulator work,
+not writing a new Switch emulator from scratch.
 
-## What is actually included
+> **Not ready to install or play yet.** There is no release package from this
+> project. The emulator has not been built or tested on a console here, and we
+> have not demonstrated improved game performance.
 
-- Active starting source: nx-on-orbis frontend, platform glue, 27 Eden patches,
-  tests and toolchain scripts, pinned to `11b2c656`.
-- Eden4: standalone AArch64 JIT harness and guest torture-test source, staged
-  under `reference/eden4/`. Not wired into this older core yet.
-- PS4 Switch Emu: homebrew audio, graphics, GPU, controller, CPU and fastmem test
-  source under `reference/ps4-switch-emu/`. Not built or validated here yet.
-- Orbis-EDEN: Linux CI adaptation scripts under `reference/orbis-eden/`.
-  These are reference scripts, not a ready-to-run workflow for this repository.
+## Where we are now
 
-**These components are selected for evaluation, not a tested merged emulator.**
-See [integration status](docs/INTEGRATION.md) and the
-[repository audit](docs/REPOSITORY-AUDIT.md). Original nx documentation is
-preserved in [docs/NX-ON-ORBIS-README.md](docs/NX-ON-ORBIS-README.md).
+| Area | Status |
+|---|---|
+| Source and credits | Starting source imported; upstream revisions and licenses recorded |
+| Automated host test | Texture-ownership test fixture passed with memory/undefined-behavior checks |
+| SDK download | Public SDK checksum verified successfully on GitHub Actions |
+| PS4 C++ runtime | Compilation started; blocked by thread-library configuration |
+| Complete emulator build | Not reached |
+| Installable PS4 package | Not reached |
+| Console tests and game performance | Not tested by this project |
 
-## Initial milestones
+[View Actions runs](https://github.com/the-drk/orbis-switch/actions)
+or read the [detailed build results](docs/BUILD-RESULTS.md).
+Host tests run on a PC runner: passing them does **not** prove PS4 compatibility.
 
-1. Adapt and pin a hosted Linux build, including SDK/dependency hashes.
-2. Validate ELF/EBOOT/package identity and retain matching debug symbols.
-3. Run homebrew CPU, known-color presentation, input and generated-audio tests.
-4. Establish a repeatable 15-minute stable homebrew baseline on PS4 Pro.
-5. Test a privately owned light game; optimize only measured bottlenecks.
+## What we are taking from each project
 
-Enhanced Pro GPU mode and experimental fastmem are not accepted defaults.
-Existing scripts still contain original-machine paths. Do not run the reference
-CI scripts blindly or interpret upstream performance as this project's results.
+| Project | What is included here | Integration status |
+|---|---|---|
+| **nx-on-orbis** | Frontend, PS4 platform code, 27 Eden patches and build tools | Starting source baseline |
+| **Eden4** | ARM64 CPU translation test harness and stress-test source | Reference only; not connected to our core yet |
+| **PS4 Switch Emu** | Homebrew graphics, controller, audio, CPU and fast-memory tests | Reference only; not built here yet |
+| **Orbis-EDEN** | Linux build-adaptation scripts | Reference for our hosted build setup |
 
-## Assets and upstream boundaries
+These are **not yet a tested combination of all four emulators**. Experimental
+patches will not be enabled just because they appear faster or compile.
+See [integration details](docs/INTEGRATION.md) and [source revisions](docs/SOURCES.json).
+
+## Progress log
+
+We update this section after each verified success. Changes awaiting tests are
+listed separately so a source edit is not mistaken for a working feature.
+
+### Verified successes — November 30, 2026
+
+- **Published the starting repository** with source provenance, upstream credits
+  and component licenses. No keys, firmware or commercial games were uploaded.
+- **Passed the imported texture-ownership fixture in three hosted runs** using AddressSanitizer
+  and UndefinedBehaviorSanitizer. These checks help catch invalid memory access
+  and undefined behavior in the test; they do not validate the complete renderer.
+  [Evidence: run 46484301550](https://github.com/the-drk/orbis-switch/actions/runs/46484301550).
+- **Reached PS4 runtime compilation.** The corrected file-copy compatibility
+  patch applied and CMake generated the build. Compilation then exposed a
+  separate thread-library configuration error; the runtime build is not passing.
+  [Evidence: run 46484688523](https://github.com/the-drk/orbis-switch/actions/runs/46484688523).
+- **Verified the public PS4 SDK archive and fetched the pinned LLVM source.**
+  An incorrect initial SDK hash was corrected using both the publisher's checksum
+  and GitHub's asset digest. Verification now passes without bypassing checks.
+  [Evidence: run 46484301550](https://github.com/the-drk/orbis-switch/actions/runs/46484301550).
+
+### Implemented, awaiting validation
+
+- Replaced original-machine paths in the main build configuration with paths
+  relative to this repository. Some inherited packaging/reference scripts still
+  need adaptation.
+- Made the Eden source checksum mandatory: an unexpected archive stops the fetch.
+
+### Current blocker
+
+The runtime compiler reports **"No thread API"**: the C++ library does not yet
+have the correct thread backend selected for our PS4 build. The file-copy patch
+is no longer blocking this run. No runtime libraries or emulator package have
+been successfully built yet.
+
+Failed attempts and their causes remain in [build results](docs/BUILD-RESULTS.md).
+
+## What comes next
+
+1. **Finish the build foundation:** cross-compile the C++ runtime and required libraries.
+2. **Build the emulator:** retain the exact source revisions and debug symbols.
+3. **Create and validate a PS4 package:** check its executable and contents before installation.
+4. **Test small homebrew programs:** CPU execution, known screen colors, controller input and audio.
+5. **Prove stability:** repeat a 15-minute homebrew session with bounded memory use and clean exit.
+6. **Measure a lighter game:** compare frame pacing, emulation speed, audio gaps and memory use.
+
+Performance work comes after a repeatable baseline. Enhanced PS4 Pro GPU mode and
+experimental fast memory access are not enabled as accepted defaults. Performance
+reported by the original projects is **not** a result from this repository.
+
+## Building and testing
+
+The manual [bootstrap workflow](.github/workflows/bootstrap.yml) currently runs a
+host ownership test and attempts the PS4 C++ runtime build. It uploads only a text
+build manifest, **not an emulator package**. It does not run games or use private assets.
+
+The inherited [build guide](docs/BUILDING.md) describes the original upstream
+setup, not a finished build procedure for this project. Do not run the reference
+scripts blindly; they can contain machine-specific paths and cleanup commands.
+
+## Files and documentation
+
+- [Build results and failures](docs/BUILD-RESULTS.md)
+- [Integration status](docs/INTEGRATION.md)
+- [Four-repository audit](docs/REPOSITORY-AUDIT.md)
+- [Exact source revisions](docs/SOURCES.json)
+- [Original nx-on-orbis README](docs/NX-ON-ORBIS-README.md)
+
+The inherited `docs/STATUS.md`, technical notes and installation guide describe
+**upstream history**, not tests or releases completed by Orbis Switch.
+
+## Private files and project boundaries
 
 No keys, firmware, commercial games, SDK binaries, Sony system modules or built
-homebrew binaries are included. Keep privately dumped files and raw runtime logs
-local. A manually dispatched public bootstrap workflow checks the imported host
-ownership fixture and cross-builds the LLVM runtime with a verified public SDK.
-Only text provenance is uploaded; this workflow does not build an emulator PKG.
+homebrew executables are included. Keep privately dumped assets, captures and raw
+console logs local; do not commit or upload them to Actions.
 
-This is AI-assisted independent work, not endorsed by Eden, Nintendo, Sony or
-the four source projects. Do not submit its AI-generated changes to upstream
-projects that prohibit them. No Eden4 embedded core or PS4 Switch Emu core is
-vendored here; review their workspace policies before any future integration.
+This project uses AI assistance and is not endorsed by Eden, Nintendo, Sony or
+the source projects. Do not submit AI-generated work to upstream projects that
+prohibit it. The Eden4 embedded core and PS4 Switch Emu core are not vendored here;
+their workspace policies must be reviewed before any future integration.
 
 ## Credits and license
 
-Alejo / alechurri (nx-on-orbis), xatyy (Eden4), ps4-switch-emu contributors,
-MrKitsune9 (Orbis-EDEN), Eden/yuzu, Dynarmic, ProsperoEden, DolphinPS4,
-OpenOrbis, orbis-ports, Mesa, LLVM, switchbrew and other component authors.
-See [NOTICE.md](NOTICE.md), [LICENSE](LICENSE), component licenses and
-[source provenance](docs/SOURCES.json).
+Thanks to Alejo / alechurri, xatyy, ps4-switch-emu contributors, MrKitsune9,
+Eden/yuzu, Dynarmic, ProsperoEden, DolphinPS4, OpenOrbis, orbis-ports, Mesa,
+LLVM, switchbrew and the other component authors.
+
+GPL-3.0-or-later, with component-specific licenses preserved.
+See [LICENSE](LICENSE), [NOTICE.md](NOTICE.md) and the licenses within `reference/`.

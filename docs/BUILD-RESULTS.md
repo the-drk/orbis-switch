@@ -21,3 +21,15 @@
   from the four-argument Linux call used in this libc++ implementation.
 - Update checkout to v5 to remove the Node 20 deprecation warning. That warning
   was not the cause of this failure.
+
+## Run 46484688523 (8998c8f)
+
+- Host ownership fixture passed with both sanitizers; expanded shell syntax
+  checks also passed.
+- SDK verification, LLVM fetch and corrected sendfile guard patch passed.
+- CMake generated the runtime build and compilation began.
+- libc++abi compilation failed with `No thread API` from libc++ `__config`.
+  The toolchain undefines the FreeBSD platform macro; selecting the appropriate
+  pthread backend explicitly needs investigation. No fix is validated yet.
+- Overall run failed. No successful runtime build, emulator build, package or
+  console result is established.

@@ -47,3 +47,14 @@ Release API inspection confirms PKG assets for nx-on-orbis, Eden4 and
 Orbis-EDEN. PS4 Switch Emu has no published release assets at inspection time.
 Published binaries demonstrate packaging occurred; they do not by themselves
 prove current clean-build reproducibility or correctness on our console.
+
+## Run 46485907429 (713ae6a)
+
+- Host fixture and script syntax checks passed again.
+- Explicit pthread selection cleared the previous `No thread API` failure.
+- Runtime compilation advanced to libc++ `random.cpp`, which included
+  `/usr/include/linux/random.h` from the Linux runner and failed finding
+  `asm/types.h`. Overall run failed; no complete runtime build passed.
+- Add Clang `-nostdlibinc` to runtime flags to exclude host system include
+  directories while keeping compiler builtin headers. Explicit SDK/compatibility
+  include directories remain. This isolation change is pending validation.

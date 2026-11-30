@@ -18,7 +18,7 @@ not writing a new Switch emulator from scratch.
 | Source and credits | Starting source imported; upstream revisions and licenses recorded |
 | Automated host test | Texture-ownership test fixture passed with memory/undefined-behavior checks |
 | SDK download | Public SDK checksum verified successfully on GitHub Actions |
-| PS4 C++ runtime | Compilation started; blocked by thread-library configuration |
+| PS4 C++ runtime | Thread selection cleared; fixing Linux host-header contamination |
 | Complete emulator build | Not reached |
 | Installable PS4 package | Not reached |
 | Console tests and game performance | Not tested by this project |
@@ -49,7 +49,7 @@ listed separately so a source edit is not mistaken for a working feature.
 
 - **Published the starting repository** with source provenance, upstream credits
   and component licenses. No keys, firmware or commercial games were uploaded.
-- **Passed the imported texture-ownership fixture in three hosted runs** using AddressSanitizer
+- **Passed the imported texture-ownership fixture in four hosted runs** using AddressSanitizer
   and UndefinedBehaviorSanitizer. These checks help catch invalid memory access
   and undefined behavior in the test; they do not validate the complete renderer.
   [Evidence: run 46484301550](https://github.com/the-drk/orbis-switch/actions/runs/46484301550).
@@ -57,6 +57,10 @@ listed separately so a source edit is not mistaken for a working feature.
   patch applied and CMake generated the build. Compilation then exposed a
   separate thread-library configuration error; the runtime build is not passing.
   [Evidence: run 46484688523](https://github.com/the-drk/orbis-switch/actions/runs/46484688523).
+- **Cleared the thread-backend compilation error** by explicitly selecting
+  pthreads for both runtime libraries. Compilation advanced to a separate
+  host-header problem; the complete runtime still does not build.
+  [Evidence: run 46485907429](https://github.com/the-drk/orbis-switch/actions/runs/46485907429).
 - **Verified the public PS4 SDK archive and fetched the pinned LLVM source.**
   An incorrect initial SDK hash was corrected using both the publisher's checksum
   and GitHub's asset digest. Verification now passes without bypassing checks.
@@ -68,17 +72,17 @@ listed separately so a source edit is not mistaken for a working feature.
   relative to this repository. Some inherited packaging/reference scripts still
   need adaptation.
 - Made the Eden source checksum mandatory: an unexpected archive stops the fetch.
-- Explicitly selected pthreads for both C++ runtime libraries, following the
-  backend selection used by Eden4. These options were checked against our
-  pinned LLVM 18 source; the build fix is awaiting a hosted result.
+- Disabled automatic host system-header lookup in the runtime cross-build,
+  while retaining compiler builtin headers and explicit PS4 SDK includes.
+  Validation is pending.
 
 ### Current blocker
 
-The runtime compiler reports **"No thread API"**: the C++ library does not yet
-have the correct thread backend selected for our PS4 build. Explicit pthread
-selection has now been added for validation. The file-copy patch is no longer
-blocking the last run. No runtime libraries or emulator package have
-been successfully built yet.
+The runtime build accidentally found the Linux runner's `linux/random.h`,
+then failed on `asm/types.h`. The next fix isolates SDK header lookup rather
+than adding Linux kernel headers to a PS4 build. Thread selection and the
+file-copy patch are no longer blocking the last run. No complete runtime build
+or emulator package has passed yet.
 
 Failed attempts and their causes remain in [build results](docs/BUILD-RESULTS.md).
 

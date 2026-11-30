@@ -130,6 +130,8 @@ listed separately so a source edit is not mistaken for a working feature.
   tags; an Orbis-aware decoder is needed before judging the converted imports.
   See the [package requirements review](docs/PACKAGING-PLAN.md)
   for metadata, public test assets, module restrictions and title-ID decisions.
+- Added an Orbis-aware SCE import-table decoder and original-symbol/NID comparison;
+  hosted validation pending. This tests conversion consistency, not console exports.
 
 ### Current stage
 

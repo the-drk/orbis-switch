@@ -16,6 +16,7 @@ test -s "$elf"
 # Converted Orbis ELF is distinct from the intermediate linker output.
 llvm-readelf-18 --file-header --program-headers --dynamic --wide \
   build-eden/bin/eden-ps4.oelf > ci-results/converted-loader-manifest.txt
+python3 scripts/inspect-orbis-imports.py > ci-results/orbis-imports-manifest.txt
 
 # Record the exact pinned bundle's conversion/packaging implementation, not
 # assumptions based on the porting kit's moving default branch.

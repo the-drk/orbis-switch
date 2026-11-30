@@ -84,3 +84,13 @@ prove current clean-build reproducibility or correctness on our console.
 - Runtime/dependency job: 3 minutes 19 seconds; host-tests: 20 seconds.
 - Node 20 artifact-action warning remains non-fatal.
 - Complete emulator compilation/linking and hardware execution remain untested.
+
+## Run 46489341511 (bbcedb0): FAIL
+
+- Host checks, PS4 C++ runtime, OpenSSL and FFmpeg builds passed again.
+- Eden archive SHA-256 verification and all 27 PS4 patches passed.
+- Fetch script exited 141 after printing three commits: under pipefail,
+  `git log --oneline | head -3` can terminate git with SIGPIPE when head closes.
+  Core configuration and compilation were not reached.
+- Replace with `git log -3 --oneline`; retain strict error handling. Retry pending.
+- Text dependency provenance uploaded successfully despite core-step failure.

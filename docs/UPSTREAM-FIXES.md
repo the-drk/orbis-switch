@@ -43,3 +43,12 @@ remove upstream policy files or submit prohibited contributions upstream.
 The owner subsequently explicitly authorized AI-assisted integration in their
 independent fork. AGENTS.md records this exception; upstream policy files remain
 unchanged and no upstream contributions are authorized by this decision.
+
+## Exit 141 during core fetch (run 46489341511)
+
+Checked nx-on-orbis and Orbis-EDEN fetch scripts: both contain the same
+`git log --oneline | head -3` pipeline under pipefail, not an upstream fix.
+Eden4 and PS4 Switch Emu build scripts and both ProsperoEden release scripts
+do not provide a matching fetch-path fix. The local change limits git itself
+with `git log -3 --oneline`, removing SIGPIPE without suppressing real failures.
+Source verification and patch application remain unchanged. Validation pending.

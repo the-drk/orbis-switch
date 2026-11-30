@@ -23,5 +23,5 @@ git config core.autocrlf false
 git add -A
 git -c user.name=base -c user.email=base@localhost commit -q -m "Eden ${COMMIT:0:12} (pristine, ProsperoEden pin)"
 git -c user.name='Orbis Switch build' -c user.email=build@localhost am -q --keep-cr "$ROOT"/patches/eden/*.patch
-git log --oneline | head -3
+git log -3 --oneline
 echo "Eden ready in $DEST"

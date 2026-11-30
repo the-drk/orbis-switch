@@ -1,0 +1,81 @@
+name: ps4-switch-emu core build (second target)
+# Builds the pinned ps4-switch-emu core (Eden + PS4 port, with fastmem, multi-core and the PS4 Pro GPU
+# experiment compiled in but off by default) in that project's own build container. This is a SEPARATE
+# target from bootstrap.yml: different toolchain (clang 21 + its own Mesa build vs. orbis-sdk-v1 on LLVM 18).
+# It uploads text manifests only, never a package, and runs no games or private assets.
+on:
+  workflow_dispatch:
+    inputs:
+      jobs:
+        description: Parallel compile jobs inside the container
+        type: string
+        default: '4'
+permissions:
+  contents: read
+env:
+  PSE_REPO: https://github.com/ps4-switch-emu/ps4-switch-emu.git
+  PSE_REV: 1c6066e8685829df884ba6de0bce39c45a663bbb   # keep in sync with docs/SOURCES.json
+jobs:
+  pse-core:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v5
+      - name: Free runner disk (the build needs about 15 GB)
+        shell: bash
+        run: |
+          set -euo pipefail
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          df -h /
+      - name: Fetch pinned ps4-switch-emu with its two submodules
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone "$PSE_REPO" "$RUNNER_TEMP/pse"
+          git -C "$RUNNER_TEMP/pse" checkout --detach "$PSE_REV"
+          git -C "$RUNNER_TEMP/pse" submodule update --init --depth 1
+          mkdir -p ci-results
+          {
+            echo "ps4-switch-emu $(git -C "$RUNNER_TEMP/pse" rev-parse HEAD)"
+            git -C "$RUNNER_TEMP/pse" submodule status
+          } > ci-results/pse-sources-manifest.txt
+          cat ci-results/pse-sources-manifest.txt
+      - name: Build container, PS4 sysroot and Mesa driver
+        shell: bash
+        env:
+          JOBS: ${{ inputs.jobs }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/pse"
+          docker/run.sh scripts/setup-toolchain.sh
+          docker/run.sh scripts/build-mesa.sh
+      - name: Build the emulator
+        shell: bash
+        env:
+          JOBS: ${{ inputs.jobs }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/pse"
+          docker/run.sh scripts/build-eden.sh
+      - name: Record output provenance (text only)
+        if: always()
+        shell: bash
+        run: |
+          set -uo pipefail
+          cd "$RUNNER_TEMP/pse"
+          # The executable's exact name is not assumed: list executables under the build tree.
+          docker/run.sh bash -c '
+            cd /build/build/eden 2>/dev/null || { echo "no build tree"; exit 0; }
+            find . -maxdepth 4 -type f -perm -u+x -name "eden*" ! -name "*.so" | sort | while read -r f; do
+              echo "== $f"; sha256sum "$f"; file "$f"
+            done
+          ' > "$GITHUB_WORKSPACE/ci-results/pse-core-manifest.txt" 2>&1
+          cat "$GITHUB_WORKSPACE/ci-results/pse-core-manifest.txt"
+      - name: Upload text provenance only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pse-core-provenance
+          path: ci-results/pse-*-manifest.txt
+          if-no-files-found: error

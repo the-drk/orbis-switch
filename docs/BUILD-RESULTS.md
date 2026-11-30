@@ -1,5 +1,14 @@
 # Hosted validation results
 
+## Cache population: run 46508404709 (5bc4b8f): PASS
+
+- Initial exact-input lookup missed as expected; a full clean build ran.
+- Host checks, runtime/dependencies, emulator linking and EBOOT inspection passed.
+- Explicit public-output snapshot and Actions cache save passed. Runtime job:
+  21m52s; host-tests: 10s. Downloadable artifacts remained text-only.
+- This validates population, not reuse or a speedup. Follow-up run 46512287743
+  tests restoration and build-stage skipping with unchanged inputs.
+
 ## Run 46483709631 (874993f)
 
 - Host ownership fixture passed with AddressSanitizer and UndefinedBehaviorSanitizer.

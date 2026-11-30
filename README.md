@@ -114,8 +114,9 @@ listed separately so a source edit is not mistaken for a working feature.
 - Full converted-OELF import resolution and SELF structure validation remain
   open. Package metadata and required runtime assets need review; only a minimal
   EBOOT copy has been staged, not an installable PKG.
-- Exact-input Actions caching of an explicit public-output allowlist is added,
-  awaiting cold-build/cache-hit validation. Inspection and host tests still run.
+- Exact-input Actions caching successfully populated its public-output allowlist
+  in [run 46508404709](https://github.com/the-drk/orbis-switch/actions/runs/46508404709).
+  Cache-hit restoration/build skipping and time savings remain under validation.
 
 ### Current stage
 

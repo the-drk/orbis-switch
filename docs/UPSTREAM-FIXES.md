@@ -1,0 +1,26 @@
+# Upstream comparisons
+
+On failures, review the four PS4 sources in SOURCES.json and relevant PS5 ports.
+Record the relevant file, revision, finding and validation result here or in
+BUILD-RESULTS.md. A similar error is a lead, not proof a patch applies to Orbis.
+
+## Dependency build preparation
+
+- nx-on-orbis / docs/BUILDING.md and Orbis-EDEN / ci/40-openssl-ffmpeg.sh:
+  OpenSSL 3.6.2, FFmpeg c7b5f1537d, minimal video decoders and filters; PS4
+  compiler wrapper with real link probes. Keep x86 assembly disabled for the
+  initial source baseline, not as a performance recommendation.
+- cualquiercosa327/ProsperoEden at
+  b91984737a7482f2ba730334fb62ac389c6c8fa8:
+  tools/build-headless-ffmpeg.sh uses the same FFmpeg pin and minimal decoder
+  set. tools/ffmpeg-ps5-cc.sh performs real cross-target link probes and does
+  not run them. Its PS5 SDK/triple/libc flags are NOT applicable to PS4.
+- niakw/ProsperoEden-Encore discovered as an additional PS5 reference at
+  25031a3f75a4e201c7aeb6e82a13c5e7b63ab300. No code imported from it.
+- Eden4's explicit pthread options informed the runtime backend correction;
+  hosted runtime build passed in run 46486346065.
+
+The new dependency stage pins full OpenSSL/FFmpeg commits, builds with two jobs
+on Actions and keeps host system headers excluded. Runtime libraries and SDK
+are not uploaded; only text manifests are uploaded after success. No dependency
+build or console behavior is claimed until its own validation passes.

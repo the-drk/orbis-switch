@@ -14,6 +14,13 @@
 
 ## Scope and safety
 
+- On build/test failures, check relevant fixes in alechurri/nx-on-orbis,
+  xatyy/Eden4, ps4-switch-emu/ps4-switch-emu and MrKitsune9/Orbis-EDEN before
+  inventing a workaround. Also check relevant PS5 emulator ports, including
+  cualquiercosa327/ProsperoEden and niakw/ProsperoEden-Encore. Record findings
+  and why a fix applies (or does not). Never copy PS5 ABI/SDK assumptions into
+  PS4 blindly, and respect component instructions and licenses.
+
 - Preserve source provenance, licenses and upstream credits.
 - Keep private assets, keys, firmware, captures and raw runtime logs out of Git
   and CI. Ask before local builds, probes or console runs.

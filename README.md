@@ -77,11 +77,13 @@ listed separately so a source edit is not mistaken for a working feature.
   relative to this repository. Some inherited packaging/reference scripts still
   need adaptation.
 - Made the Eden source checksum mandatory: an unexpected archive stops the fetch.
+- Added a hosted build stage for pinned OpenSSL and FFmpeg sources, with two
+  compiler jobs and no target-program execution. Validation is pending.
 
 ### Current stage
 
-The runtime bootstrap now passes. Next we need the remaining PS4 dependency
-libraries, followed by the complete emulator build. No emulator package or
+The runtime bootstrap now passes. The remaining PS4 dependency libraries are
+the next validation stage, followed by the complete emulator build. No emulator package or
 console execution has passed yet. The artifact upload step emitted a Node 20
 deprecation warning, but completed successfully; it was not a build failure.
 
@@ -103,8 +105,12 @@ reported by the original projects is **not** a result from this repository.
 ## Building and testing
 
 The manual [bootstrap workflow](.github/workflows/bootstrap.yml) currently runs a
-host ownership test and attempts the PS4 C++ runtime build. It uploads only a text
-build manifest, **not an emulator package**. It does not run games or use private assets.
+host ownership test and attempts PS4 C++ runtime, OpenSSL and FFmpeg builds. It
+uploads only text build manifests, **not an emulator package**. It does not run
+games or use private assets.
+
+When a build/test fails, we check the four PS4 source projects and relevant PS5
+ports for existing fixes before adding workarounds. See [upstream comparisons](docs/UPSTREAM-FIXES.md).
 
 The inherited [build guide](docs/BUILDING.md) describes the original upstream
 setup, not a finished build procedure for this project. Do not run the reference

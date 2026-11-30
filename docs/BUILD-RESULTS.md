@@ -122,3 +122,21 @@ prove current clean-build reproducibility or correctness on our console.
   linker failures do not hide whether LZ4 itself built. Validation pending.
 - Runtime job failed after 37m27s. Nullability warnings were not the fatal error.
   Executable linking, EBOOT creation, packaging and console execution did not pass.
+
+## Run 46498464301 (28fa6a5): PASS
+
+- GitHub API confirms both jobs completed successfully. The local watcher lost
+  its API connection after five minutes; that was not a workflow failure.
+- Host fixture/shell syntax, SDK verification, C++ runtime, OpenSSL and FFmpeg
+  passed. Bundled `lz4_static` built and the emulator frontend linked successfully.
+- Runtime job: 22m25s; host-tests: 11s. Text provenance upload passed.
+- Downloaded text manifests confirm `build-eden/_deps/lz4-build/liblz4.a`,
+  SHA-256 `3bc8be4fd768bf323e339edc085cb59c0d9f72804ed12edd1aa64a2a43f27d86`,
+  with the five expected LZ4/xxhash object members.
+- `build-eden/bin/eden-ps4`: ELF64 little-endian x86-64 PIE, with debug info,
+  not stripped; entry `0x1A1F3C0`. SHA-256:
+  `1ad9a97c4a928b69fef2dadad073e8e1f30e0ed68fe953df7c01ee1bdee767ed`.
+- `file` reports interpreter `/libexec/ld-elf.so.1`. This intermediate ELF
+  metadata is not proof of console loader compatibility. Imports/program headers
+  and generated EBOOT need explicit inspection; no EBOOT manifest was collected.
+- No binaries/PKGs uploaded, no installable package validated, no console run.

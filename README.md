@@ -8,7 +8,8 @@ Eden4, PS4 Switch Emu and Orbis-EDEN. We are starting from existing emulator wor
 not writing a new Switch emulator from scratch.
 
 > **Not ready to install or play yet.** There is no release package from this
-> project. The emulator has not been built or tested on a console here, and we
+> project. The emulator now compiles and links in hosted CI, but has not been
+> tested on a console here, and we
 > have not demonstrated improved game performance.
 
 ## Where we are now
@@ -21,7 +22,7 @@ not writing a new Switch emulator from scratch.
 | PS4 C++ runtime | Static libc++ and libc++abi cross-build and installation passed |
 | OpenSSL and FFmpeg | Pinned PS4 dependency builds and installation passed |
 | Eden source preparation | Archive checksum and all 27 PS4 patches passed |
-| Complete emulator build | Configuration and compilation reached final link; blocked by missing LZ4 library |
+| Complete emulator build | PS4 frontend compilation and executable linking passed in hosted CI |
 | Core integration policy | Owner authorized AI-assisted work in this independent fork only |
 | Installable PS4 package | Not reached |
 | Console tests and game performance | Not tested by this project |
@@ -82,6 +83,13 @@ listed separately so a source edit is not mistaken for a working feature.
   failed because the linker could not find LZ4, a compression library. This is
   compilation progress, not a successfully built executable.
   [Evidence: run 46490951330](https://github.com/the-drk/orbis-switch/actions/runs/46490951330).
+- **Built and linked the PS4 emulator frontend successfully.** Building the
+  pinned LZ4 compression library for PS4 cleared the final-link blocker. The
+  output manifest identifies an x86-64 ELF executable with debug information
+  and records its SHA-256. Host tests and all dependency builds passed too.
+  Only text manifests were uploaded; EBOOT/PKG validation and console execution
+  are not established by this build.
+  [Evidence: run 46498464301](https://github.com/the-drk/orbis-switch/actions/runs/46498464301).
 - **Verified the public PS4 SDK archive and fetched the pinned LLVM source.**
   An incorrect initial SDK hash was corrected using both the publisher's checksum
   and GitHub's asset digest. Verification now passes without bypassing checks.
@@ -92,23 +100,21 @@ listed separately so a source edit is not mistaken for a working feature.
 - Replaced original-machine paths in the main build configuration with paths
   relative to this repository. Some inherited packaging/reference scripts still
   need adaptation.
-- Force the pinned LZ4 source to build as a PS4 static library with matching
-  headers, rather than accepting a system package. Disable its unused command-line
-  program and build/check its archive before the emulator. Retry pending; only
-  text manifests are uploaded.
+- Executable imports, program headers and EBOOT output still need dedicated
+  inspection before package staging. The current manifest checks the ELF header
+  and hash, not full PS4 loader compatibility.
 
 ### Current stage
 
-The runtime, OpenSSL and FFmpeg dependency builds pass, and core configuration
-and compilation reached the final executable link. The current blocker is a
-missing LZ4 target library; the bundled-source fix is awaiting validation.
-No emulator package or
+The runtime, OpenSSL, FFmpeg and bundled LZ4 builds pass, and the emulator
+frontend now compiles and links successfully. Next is executable/import and
+EBOOT inspection, followed by package staging validation. No emulator package or
 console execution has passed yet. The artifact upload step emitted a Node 20
 deprecation warning, but completed successfully; it was not a build failure.
 
 The owner explicitly authorized AI-assisted core integration for this independent
 fork. Upstream policy files remain intact; no prohibited upstream contributions
-will be submitted. Core build validation remains pending.
+will be submitted. Hosted core compilation/linking passed; hardware validation remains pending.
 
 Failed attempts and their causes remain in [build results](docs/BUILD-RESULTS.md).
 

@@ -82,3 +82,7 @@ This also avoids accidentally selecting another host clang version.
   at `ebb370ca83`, with public headers provided by its target. Use this option
   and disable the unused LZ4 CLI. This is a PS4 source cross-build, not linking
   against a Linux host archive. Hosted validation is pending.
+
+Validation: run 46498464301 (28fa6a5) passed. The bundled LZ4 archive and final
+emulator ELF were generated and hashed in uploaded text manifests. This clears
+the missing-library link error, not package or console validation.

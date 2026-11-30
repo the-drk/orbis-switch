@@ -92,7 +92,9 @@ listed separately so a source edit is not mistaken for a working feature.
   inherited PS4 patch stack, configure and build the PS4 frontend with two jobs.
   Compilation/linking is pending; only text manifests are uploaded.
 - Replaced a fragile `git log | head` pipeline with `git log -3` after it
-  caused exit 141. The retry has not yet established core configuration/build success.
+  caused exit 141. The retry reached CMake, which could not find the SDK's
+  unversioned `llvm-ar` command. Added the installed LLVM 18 tool directory to
+  the core stage's PATH; validation is pending.
 
 ### Current stage
 

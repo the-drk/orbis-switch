@@ -2,6 +2,12 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
+# The SDK resolves unversioned clang/llvm-ar/llvm-ranlib names. Ubuntu installs
+# LLVM 18's matching aliases here, not necessarily on the runner's default PATH.
+export PATH="/usr/lib/llvm-18/bin:$PATH"
+for tool in clang clang++ llvm-ar llvm-ranlib ld.lld ninja; do
+  command -v "$tool"
+done
 mkdir -p ci-results
 bash scripts/fetch-eden.sh
 {

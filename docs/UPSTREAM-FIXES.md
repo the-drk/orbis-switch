@@ -52,3 +52,13 @@ Eden4 and PS4 Switch Emu build scripts and both ProsperoEden release scripts
 do not provide a matching fetch-path fix. The local change limits git itself
 with `git log -3 --oneline`, removing SIGPIPE without suppressing real failures.
 Source verification and patch application remain unchanged. Validation pending.
+
+## SDK cannot find llvm-ar (run 46490145131)
+
+nx-on-orbis puts its LLVM bin directory on PATH; the previously imported
+Orbis-EDEN Linux adapter maps that tools directory to /usr/lib/llvm-18/bin.
+Eden4 uses versioned PS4_AR and PS4 Switch Emu sets versioned CMake archive
+tools explicitly. Both PS5 FFmpeg wrappers similarly add SDK tools to PATH,
+but their SDK paths are not applicable here. Use the installed LLVM 18 bin
+directory for this SDK's unversioned lookups and preflight tools before fetch.
+This also avoids accidentally selecting another host clang version.

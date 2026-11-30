@@ -94,3 +94,15 @@ prove current clean-build reproducibility or correctness on our console.
   Core configuration and compilation were not reached.
 - Replace with `git log -3 --oneline`; retain strict error handling. Retry pending.
 - Text dependency provenance uploaded successfully despite core-step failure.
+
+## Run 46490145131 (15f5b75): FAIL
+
+- Host tests, runtime and dependency builds passed; Eden fetch and patching
+  completed without the previous SIGPIPE failure.
+- CMake started but SDK find_program could not find unversioned `llvm-ar`.
+  The runner has llvm-ar-18; its matching unversioned aliases are in
+  /usr/lib/llvm-18/bin. Add that directory to PATH in the core stage and
+  preflight clang/clang++/llvm-ar/llvm-ranlib/ld.lld/ninja.
+- A subsequent unset Ninja message occurred after the toolchain failure;
+  do not treat it as an independently proven missing-package issue.
+- Overall run failed before core configuration completed. Retry pending.

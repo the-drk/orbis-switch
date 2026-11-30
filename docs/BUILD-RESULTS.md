@@ -33,3 +33,17 @@
   pthread backend explicitly needs investigation. No fix is validated yet.
 - Overall run failed. No successful runtime build, emulator build, package or
   console result is established.
+
+## Follow-up: comparison with published ports
+
+The Eden4 runtime script explicitly sets `LIBCXX_HAS_PTHREAD_API=ON` and
+`LIBCXXABI_HAS_PTHREAD_API=ON`. Our initial bootstrap omitted both while
+undefining the FreeBSD macro used by automatic thread selection. Both options
+exist in our pinned LLVM 18 CMake sources. Add explicit pthread selection and
+keep threads enabled; validation pending. This imports a configuration choice,
+not Eden4 core code or a claim that the rest of its toolchain is interchangeable.
+
+Release API inspection confirms PKG assets for nx-on-orbis, Eden4 and
+Orbis-EDEN. PS4 Switch Emu has no published release assets at inspection time.
+Published binaries demonstrate packaging occurred; they do not by themselves
+prove current clean-build reproducibility or correctness on our console.

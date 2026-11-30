@@ -68,12 +68,16 @@ listed separately so a source edit is not mistaken for a working feature.
   relative to this repository. Some inherited packaging/reference scripts still
   need adaptation.
 - Made the Eden source checksum mandatory: an unexpected archive stops the fetch.
+- Explicitly selected pthreads for both C++ runtime libraries, following the
+  backend selection used by Eden4. These options were checked against our
+  pinned LLVM 18 source; the build fix is awaiting a hosted result.
 
 ### Current blocker
 
 The runtime compiler reports **"No thread API"**: the C++ library does not yet
-have the correct thread backend selected for our PS4 build. The file-copy patch
-is no longer blocking this run. No runtime libraries or emulator package have
+have the correct thread backend selected for our PS4 build. Explicit pthread
+selection has now been added for validation. The file-copy patch is no longer
+blocking the last run. No runtime libraries or emulator package have
 been successfully built yet.
 
 Failed attempts and their causes remain in [build results](docs/BUILD-RESULTS.md).

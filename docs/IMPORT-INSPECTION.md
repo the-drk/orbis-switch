@@ -17,4 +17,7 @@ justify changing the converter or dropping imports.
 
 This does not establish that a particular console firmware exports each NID.
 It also does not validate relocation execution or GPU/runtime correctness.
-Hosted validation is pending.
+Hosted validation passed in run 46513717737 (4c14403): all 187 original undefined
+dynamic symbols match the converted NIDs and valid library/module identities.
+All nine NEEDED entries decode as expected PS4 module names using the SCE string
+table. Generic LLVM's earlier odd names are not the SCE-table dependency names.

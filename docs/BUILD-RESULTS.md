@@ -1,5 +1,22 @@
 # Hosted validation results
 
+## SCE import consistency: run 46513717737 (4c14403): PASS
+
+- Host checks passed in 16s; full runtime/build/inspection job passed in 38m27s.
+- SCE string-table decoding yields libkernel, libScePad, libSceUserService,
+  libSceSystemService, libSceSysmodule, libSceNet, libSceGnmDriver,
+  libSceVideoOut and libSceAudioOut (NEEDED names end in .prx).
+- All 187 original undefined dynamic symbols match the converted NID multiset;
+  every decoded import references valid module/library IDs. Basic SELF checks
+  passed again. This is conversion consistency, not console export resolution.
+- Cache missed and a fresh successful snapshot was saved. Compared restore keys
+  with run 46512944994: build-input hash is identical (`522f1cb3...`), but host
+  package/tool fingerprint changed (`7c45595f...` to `642b38bc...`). Thus the
+  conservative environment key invalidated reuse, not the inspection-only edit.
+  Exact package changes were not captured separately and are not established.
+- No target execution, PKG generation or console test. Node action deprecation
+  annotation was nonfatal; text provenance upload passed.
+
 ## Converted-output inspection: run 46512944994 (650b1ad): PASS
 
 - Cache restored and verified; build stages skipped. Fresh host tests passed in

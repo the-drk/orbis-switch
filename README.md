@@ -112,6 +112,12 @@ listed separately so a source edit is not mistaken for a working feature.
   embedded ELF/program headers match the converted OELF. The job took 52s.
   This checks file structure, not console loading or complete import resolution.
   [Evidence: run 46512944994](https://github.com/the-drk/orbis-switch/actions/runs/46512944994).
+- **Verified Orbis import conversion consistency.** The SCE-aware decoder
+  resolved all nine dependency names correctly and matched all 187 original
+  undefined symbols to converted NIDs with valid library/module references.
+  Generic LLVM's odd strings were not the names in the SCE string table.
+  This does not prove symbol availability on any console firmware.
+  [Evidence: run 46513717737](https://github.com/the-drk/orbis-switch/actions/runs/46513717737).
 - **Verified the public PS4 SDK archive and fetched the pinned LLVM source.**
   An incorrect initial SDK hash was corrected using both the publisher's checksum
   and GitHub's asset digest. Verification now passes without bypassing checks.
@@ -126,12 +132,10 @@ listed separately so a source edit is not mistaken for a working feature.
   open. Package metadata and required runtime assets need review; only a minimal
   EBOOT copy has been staged, not an installable PKG.
 - Converted-OELF metadata capture and basic SELF bounds/embedded-header checks
-  passed. Generic LLVM output shows odd dependency strings alongside Orbis-specific
-  tags; an Orbis-aware decoder is needed before judging the converted imports.
+  passed. The SCE-aware decoder resolved the dependency strings and verified NID
+  consistency; actual console export availability remains untested.
   See the [package requirements review](docs/PACKAGING-PLAN.md)
   for metadata, public test assets, module restrictions and title-ID decisions.
-- Added an Orbis-aware SCE import-table decoder and original-symbol/NID comparison;
-  hosted validation pending. This tests conversion consistency, not console exports.
 
 ### Current stage
 

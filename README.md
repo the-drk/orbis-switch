@@ -120,6 +120,9 @@ listed separately so a source edit is not mistaken for a working feature.
 - Full converted-OELF import resolution and SELF structure validation remain
   open. Package metadata and required runtime assets need review; only a minimal
   EBOOT copy has been staged, not an installable PKG.
+- Added converted-OELF metadata capture and basic SELF bounds/embedded-header
+  checks; hosted validation pending. See the [package requirements review](docs/PACKAGING-PLAN.md)
+  for metadata, public test assets, module restrictions and title-ID decisions.
 
 ### Current stage
 

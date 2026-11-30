@@ -12,6 +12,9 @@ not writing a new Switch emulator from scratch.
 > tested on a console here, and we
 > have not demonstrated improved game performance.
 
+**Priority game targets:** The Legend of Zelda: Tears of the Kingdom and
+Super Mario Odyssey. These are goals, not supported/playable-game claims.
+
 ## Where we are now
 
 | Area | Status |
@@ -111,6 +114,8 @@ listed separately so a source edit is not mistaken for a working feature.
 - Full converted-OELF import resolution and SELF structure validation remain
   open. Package metadata and required runtime assets need review; only a minimal
   EBOOT copy has been staged, not an installable PKG.
+- Exact-input Actions caching of an explicit public-output allowlist is added,
+  awaiting cold-build/cache-hit validation. Inspection and host tests still run.
 
 ### Current stage
 
@@ -141,12 +146,47 @@ Performance work comes after a repeatable baseline. Enhanced PS4 Pro GPU mode an
 experimental fast memory access are not enabled as accepted defaults. Performance
 reported by the original projects is **not** a result from this repository.
 
+### TOTK and Super Mario Odyssey priorities
+
+1. **Dynarmic JIT and multicore execution:** validate translated CPU execution,
+   scheduling and thread correctness before measured tuning.
+2. **Vulkan/RADV compatibility:** establish correct rendering and identify required
+   guest GPU features versus the PS4 driver's actual capabilities.
+3. **Shader compilation and caching:** validate shader translation, then persistent
+   cache versioning/invalidation and frame-time behavior during compilation.
+4. **Memory allocation and fastmem:** measure memory use and allocation failures;
+   keep experimental fastmem opt-in until fault handling and mappings are proven.
+5. **Accurate GPU synchronization:** validate fences, barriers and CPU/GPU ordering;
+   do not trade correctness for apparent speed with unvalidated synchronization hacks.
+
+No game compatibility or performance result is established. Any later game testing
+requires locally supplied lawful assets and separate console-test approval; private
+assets and raw console logs stay out of GitHub and CI.
+
 ## Building and testing
 
 The manual [bootstrap workflow](.github/workflows/bootstrap.yml) currently runs a
 host ownership test and attempts PS4 C++ runtime, OpenSSL, FFmpeg and core builds. It
 uploads only text build manifests, **not an emulator package**. It does not run
 games or use private assets.
+
+The owner authorized public-source executable outputs in Actions cache storage.
+Only an explicit allowlist is cached: ELF/OELF/EBOOT, build provenance text, and
+two SDK CMake text files. No games, keys, firmware or raw console logs are cached.
+Caches are not private in a public repository. Downloadable artifacts remain text-only.
+
+An exact key covers build scripts, frontend, patches, toolchain, workflow and
+installed host package/tool versions. No partial-key fallback is used. On a hit,
+all cached file hashes are checked before reuse, original build provenance is
+preserved, and dependency/core builds are skipped. Host tests and static inspection
+run again. Inspection-script/documentation edits do not invalidate the cache;
+build-input or installed-tool changes do. Cache hashes detect corruption, not
+independent authenticity or reproducibility.
+
+Select **Force clean build** when dispatching the workflow to bypass both cache
+restore and save. Use this periodically to check clean-build reproducibility.
+There is no fixed two-hour expiry: GitHub may evict caches; misses rebuild safely.
+The first cache-enabled run must build once to populate the cache.
 
 When a build/test fails, we check the four PS4 source projects and relevant PS5
 ports for existing fixes before adding workarounds. See [upstream comparisons](docs/UPSTREAM-FIXES.md).

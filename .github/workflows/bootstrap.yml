@@ -1,6 +1,11 @@
 name: Public core bring-up and host checks
 on:
   workflow_dispatch:
+    inputs:
+      force_clean:
+        description: Ignore cached executables and perform a clean build
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -14,6 +19,7 @@ jobs:
         run: |
           set -euo pipefail
           bash -n scripts/ci-bootstrap.sh scripts/ci-dependencies.sh scripts/ci-core.sh scripts/ci-inspect.sh tools/env-build.sh configure-eden.sh tools/ps4-cc.sh scripts/fetch-eden.sh
+          python3 -c "import ast; from pathlib import Path; ast.parse(Path('scripts/ci-build-cache.py').read_text())"
           mkdir -p "$RUNNER_TEMP/orbis-tests"
           clang++ -std=c++20 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer \
             tests/ps4_owner_test.cpp -o "$RUNNER_TEMP/orbis-tests/owner"
@@ -27,14 +33,45 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -y clang-18 lld-18 llvm-18 cmake ninja-build curl python3 perl make gcc pkg-config glslang-tools spirv-tools libtool autoconf automake nasm
+      - name: Identify exact build inputs and installed tools
+        id: cache-key
+        env:
+          INPUT_HASH: ${{ hashFiles('scripts/ci-bootstrap.sh', 'scripts/ci-dependencies.sh', 'scripts/ci-core.sh', 'scripts/fetch-eden.sh', 'scripts/ci-build-cache.py', 'configure-eden.sh', 'toolchain/**', 'tools/**', 'frontend/**', 'patches/**', 'tests/flat_map_check.cpp', '.github/workflows/bootstrap.yml') }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tool_hash="$( { clang-18 --version; ld.lld-18 --version; cmake --version; ninja --version; dpkg-query -W; } | sha256sum | cut -d' ' -f1)"
+          echo "key=ps4-public-output-v1-${RUNNER_OS}-${RUNNER_ARCH}-${INPUT_HASH}-${tool_hash}" >> "$GITHUB_OUTPUT"
+      - name: Restore exact-input public build cache
+        id: build-cache
+        if: '!inputs.force_clean'
+        uses: actions/cache/restore@v4
+        with:
+          path: .ci-build-cache
+          key: ${{ steps.cache-key.outputs.key }}
+      - name: Verify and restore cached outputs with original provenance
+        if: steps.build-cache.outputs.cache-hit == 'true'
+        run: python3 scripts/ci-build-cache.py restore
       - name: Verify SDK and cross-build libc++ runtime
+        if: steps.build-cache.outputs.cache-hit != 'true'
         run: bash scripts/ci-bootstrap.sh
       - name: Build pinned OpenSSL and FFmpeg for PS4
+        if: steps.build-cache.outputs.cache-hit != 'true'
         run: bash scripts/ci-dependencies.sh
       - name: Fetch patched Eden and build PS4 frontend
+        if: steps.build-cache.outputs.cache-hit != 'true'
         run: bash scripts/ci-core.sh
       - name: Inspect ELF imports and SDK EBOOT; check minimal staging
         run: bash scripts/ci-inspect.sh
+      - name: Snapshot successful public build outputs
+        if: steps.build-cache.outputs.cache-hit != 'true' && !inputs.force_clean
+        run: python3 scripts/ci-build-cache.py save
+      - name: Save exact-input build cache
+        if: steps.build-cache.outputs.cache-hit != 'true' && !inputs.force_clean
+        uses: actions/cache/save@v4
+        with:
+          path: .ci-build-cache
+          key: ${{ steps.cache-key.outputs.key }}
       - name: Upload text provenance only
         if: always()
         uses: actions/upload-artifact@v4

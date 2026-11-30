@@ -1,5 +1,23 @@
 # Hosted validation results
 
+## Converted-output inspection: run 46512944994 (650b1ad): PASS
+
+- Cache restored and verified; build stages skipped. Fresh host tests passed in
+  9s and runtime/static-inspection job passed in 52s. Text manifests downloaded
+  and reviewed; no local target execution or console test.
+- SELF: header 1024 bytes, metadata 976 bytes, eight entries; declared and actual
+  size both 55,370,784 bytes. Entry bounds/nonoverlap checks passed. Embedded ELF
+  header and all ten program headers match the converted OELF.
+- Converted OELF identifies x86-64, FreeBSD OSABI and OS-specific type 0xfe10,
+  with Orbis-specific program headers and dynamic tags.
+- Generic llvm-readelf prints unusual NEEDED strings (including `write` and an
+  empty string), plus two INTERP entries and TEXTREL. These observations are not
+  full Orbis import decoding or proof of corruption. Decode the SCE dynamic
+  string/symbol tables and compare converter behavior before drawing conclusions
+  or attempting fixes. Full import/loader compatibility remains unvalidated.
+- This run passed its explicitly limited structural checks; it did not build a
+  PKG, validate cryptographic signatures or resolve imports on a console.
+
 ## Cache reuse: run 46512287743 (5bc4b8f): PASS
 
 - Exact-input cache restored; allowlisted output hashes verified and original

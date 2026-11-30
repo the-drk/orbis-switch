@@ -107,6 +107,11 @@ listed separately so a source edit is not mistaken for a working feature.
   21m52s to 51s (about 26 times faster for this pair of runs). This speeds up
   development checks, not emulation on the console.
   [Evidence: run 46512287743](https://github.com/the-drk/orbis-switch/actions/runs/46512287743).
+- **Passed basic SELF container checks using the cached build.** All eight
+  entries are in bounds and nonoverlapping, the declared file size matches, and
+  embedded ELF/program headers match the converted OELF. The job took 52s.
+  This checks file structure, not console loading or complete import resolution.
+  [Evidence: run 46512944994](https://github.com/the-drk/orbis-switch/actions/runs/46512944994).
 - **Verified the public PS4 SDK archive and fetched the pinned LLVM source.**
   An incorrect initial SDK hash was corrected using both the publisher's checksum
   and GitHub's asset digest. Verification now passes without bypassing checks.
@@ -117,11 +122,13 @@ listed separately so a source edit is not mistaken for a working feature.
 - Replaced original-machine paths in the main build configuration with paths
   relative to this repository. Some inherited packaging/reference scripts still
   need adaptation.
-- Full converted-OELF import resolution and SELF structure validation remain
+- Full converted-OELF import resolution and deeper SELF validation remain
   open. Package metadata and required runtime assets need review; only a minimal
   EBOOT copy has been staged, not an installable PKG.
-- Added converted-OELF metadata capture and basic SELF bounds/embedded-header
-  checks; hosted validation pending. See the [package requirements review](docs/PACKAGING-PLAN.md)
+- Converted-OELF metadata capture and basic SELF bounds/embedded-header checks
+  passed. Generic LLVM output shows odd dependency strings alongside Orbis-specific
+  tags; an Orbis-aware decoder is needed before judging the converted imports.
+  See the [package requirements review](docs/PACKAGING-PLAN.md)
   for metadata, public test assets, module restrictions and title-ID decisions.
 
 ### Current stage

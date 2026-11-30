@@ -21,6 +21,7 @@ not writing a new Switch emulator from scratch.
 | PS4 C++ runtime | Static libc++ and libc++abi cross-build and installation passed |
 | OpenSSL and FFmpeg | Pinned PS4 dependency builds and installation passed |
 | Complete emulator build | Not reached |
+| Core integration policy | Blocked pending explicit decision; pinned Eden source prohibits AI work |
 | Installable PS4 package | Not reached |
 | Console tests and game performance | Not tested by this project |
 
@@ -90,6 +91,14 @@ The runtime, OpenSSL and FFmpeg dependency builds now pass. Next is the
 complete emulator build against these libraries. No emulator package or
 console execution has passed yet. The artifact upload step emitted a Node 20
 deprecation warning, but completed successfully; it was not a build failure.
+
+**Core integration is paused for a policy decision.** The exact Eden revision
+selected by the nx/ProsperoEden baseline also contains an `AGENTS.md` prohibiting
+AI-assisted work. Earlier notes identified this issue in newer forks but did
+not establish that the older baseline avoided it. Our project instructions say
+to respect imported policies. No core-build workflow has been added or launched,
+and no policy file has been removed. This is a workspace-policy issue, not a
+claim that the GPL license prohibits independent forks.
 
 Failed attempts and their causes remain in [build results](docs/BUILD-RESULTS.md).
 

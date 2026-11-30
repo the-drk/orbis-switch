@@ -24,3 +24,18 @@ The new dependency stage pins full OpenSSL/FFmpeg commits, builds with two jobs
 on Actions and keeps host system headers excluded. Runtime libraries and SDK
 are not uploaded; only text manifests are uploaded after success. No dependency
 build or console behavior is claimed until its own validation passes.
+
+## Core bring-up policy check
+
+Before adding a core compilation stage, inspected the instructions at
+https://raw.githubusercontent.com/eden-emulator/mirror/5f142c7926d0c7fcbbd0ce30794d72f638a43b2a/AGENTS.md
+The pinned source prohibits AI-assisted work, including codebase searches,
+debugging and documentation. The baseline therefore shares the policy issue
+already identified in the newer embedded cores. No core implementation files
+were inspected or edited in this step. No core build was launched.
+
+The pin/hash were separately confirmed against ProsperoEden UPSTREAM.json at
+b91984737a7482f2ba730334fb62ac389c6c8fa8. This does not resolve the workspace
+instructions. Need an explicit user decision on instructions for their independent
+fork, or a maintained base whose workspace policies allow this work. Do not
+remove upstream policy files or submit prohibited contributions upstream.

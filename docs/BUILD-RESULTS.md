@@ -247,3 +247,11 @@ prove current clean-build reproducibility or correctness on our console.
   No upstream fix was found; the workaround is workflow-side (`chmod +x` after fetching sources).
 - Fix applied, awaiting validation: `chmod +x` on ps4-switch-emu `scripts/*.sh`, `docker/*.sh` and
   DolphinPS4 `toolchain/*.sh`, `toolchain/bin/*`. No build output, package or console result exists for this target.
+
+## ps4-switch-emu core build, second run on `claude/run-pse-core` (d8423fa; run ID not recorded): FAIL (progressed)
+
+- The toolchain step (`setup-toolchain.sh`) now passed, so the first `chmod +x` fix worked for `toolchain/`.
+- New failure in `scripts/build-mesa.sh` line 45: it copies DolphinPS4's `scripts/`, `port/` and `toolchain/` to
+  `/build/dps4-mesa` with `cp -a` (which keeps modes) and runs `/build/dps4-mesa/scripts/build-mesa.sh` directly;
+  DolphinPS4's `scripts/*.sh` are also mode 100644 (the submodule has no executable files at all) -> exit code 126.
+- Fix applied, awaiting validation: add `vendor/DolphinPS4/scripts/*.sh` to the workflow's `chmod +x`. Still no build output.

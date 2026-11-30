@@ -40,7 +40,8 @@ jobs:
           # DolphinPS4 tracks its build scripts and compiler wrappers as mode 100644 and ps4-switch-emu runs
           # them directly (works on the author's machine, "Permission denied" on a Linux runner).
           chmod +x "$RUNNER_TEMP"/pse/scripts/*.sh "$RUNNER_TEMP"/pse/docker/*.sh \
-            "$RUNNER_TEMP"/pse/vendor/DolphinPS4/toolchain/*.sh "$RUNNER_TEMP"/pse/vendor/DolphinPS4/toolchain/bin/*
+            "$RUNNER_TEMP"/pse/vendor/DolphinPS4/toolchain/*.sh "$RUNNER_TEMP"/pse/vendor/DolphinPS4/toolchain/bin/* \
+            "$RUNNER_TEMP"/pse/vendor/DolphinPS4/scripts/*.sh
           mkdir -p ci-results
           {
             echo "ps4-switch-emu $(git -C "$RUNNER_TEMP/pse" rev-parse HEAD)"

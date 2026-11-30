@@ -103,6 +103,10 @@ listed separately so a source edit is not mistaken for a working feature.
 - Executable imports, program headers and EBOOT output still need dedicated
   inspection before package staging. The current manifest checks the ELF header
   and hash, not full PS4 loader compatibility.
+- Added a hosted static-inspection stage to record ELF loader metadata/imports,
+  check SDK OELF/EBOOT output presence and magic, and copy only the generated
+  EBOOT into an isolated minimal staging directory. Validation pending; this
+  does not build a PKG or include runtime assets/private files.
 
 ### Current stage
 

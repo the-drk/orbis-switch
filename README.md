@@ -40,7 +40,9 @@ CI scripts blindly or interpret upstream performance as this project's results.
 
 No keys, firmware, commercial games, SDK binaries, Sony system modules or built
 homebrew binaries are included. Keep privately dumped files and raw runtime logs
-local. No automatic builds or uploads are enabled in this initial repository.
+local. A manually dispatched public bootstrap workflow checks the imported host
+ownership fixture and cross-builds the LLVM runtime with a verified public SDK.
+Only text provenance is uploaded; this workflow does not build an emulator PKG.
 
 This is AI-assisted independent work, not endorsed by Eden, Nintendo, Sony or
 the four source projects. Do not submit its AI-generated changes to upstream

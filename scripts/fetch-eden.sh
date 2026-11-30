@@ -14,7 +14,7 @@ DEST="$ROOT/deps/eden"
 mkdir -p "$ROOT/deps"
 TAR="$ROOT/deps/eden-${COMMIT:0:8}.tar.gz"
 [ -f "$TAR" ] || curl -L --fail -o "$TAR" "$URL"
-echo "$SHA256  $TAR" | sha256sum -c - || echo "warning: checksum differs from ProsperoEden's (GitHub archives are not always byte-stable); continuing"
+echo "$SHA256  $TAR" | sha256sum -c -
 mkdir -p "$DEST"
 tar -xzf "$TAR" -C "$DEST" --strip-components=1
 cd "$DEST"
@@ -22,6 +22,6 @@ git init -q
 git config core.autocrlf false
 git add -A
 git -c user.name=base -c user.email=base@localhost commit -q -m "Eden ${COMMIT:0:12} (pristine, ProsperoEden pin)"
-git am -q --keep-cr "$ROOT"/patches/eden/*.patch
+git -c user.name='Orbis Switch build' -c user.email=build@localhost am -q --keep-cr "$ROOT"/patches/eden/*.patch
 git log --oneline | head -3
 echo "Eden ready in $DEST"

@@ -1,0 +1,34 @@
+# Built or downloaded locally, never committed (see docs/BUILDING.md)
+deps/
+ref/
+sdk-dl/
+libcxx18/
+prefix/
+tools/usr/
+tools/msys-perl/
+tools/bin/
+tools/*.zst
+build-*/
+stage-*/
+out/
+out-eden/
+elf/
+*.log
+
+# Private inputs and generated binaries must never be staged.
+*.keys
+*.nsp
+*.xci
+*.nca
+*.nro
+*.nso
+*.pkg
+*.elf
+*.oelf
+*.prx
+*.sprx
+*.bin
+firmware/
+keys/
+captures/
+private/

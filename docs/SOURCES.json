@@ -1,0 +1,24 @@
+{
+  "baseline": {
+    "repository": "https://github.com/alechurri/nx-on-orbis",
+    "revision": "11b2c656c441a3efc0e6b465fa2b8277ffb0e045",
+    "scope": "source baseline; omit testroms/hbmenu.nro; preserve original README separately"
+  },
+  "references": [
+    {
+      "repository": "https://github.com/xatyy/Eden4",
+      "revision": "fab246cbac93c7995aaf451dca83ae93ba0bd234",
+      "scope": "tools/jit-harness and LICENSE; no embedded eden core"
+    },
+    {
+      "repository": "https://github.com/ps4-switch-emu/ps4-switch-emu",
+      "revision": "1c6066e8685829df884ba6de0bce39c45a663bbb",
+      "scope": "tools/{audio-test,fastmem-test,gfx-test,gpu-test,pad-test,test-nro} and LICENSE; omit binary ROMFS assets; no submodules"
+    },
+    {
+      "repository": "https://github.com/MrKitsune9/Orbis-EDEN",
+      "revision": "f004df1c7a812cc65703d8f937d0bd12a6d06a58",
+      "scope": "ci and LICENSE; no experimental additional core patches"
+    }
+  ]
+}

@@ -28,7 +28,11 @@ It converts and statically checks the executable. Default uploads are text-only;
 builds upstream's package and uploads that public-source output for one day.
 It never runs games or uses private assets.
 
-### Output cache (implemented; hosted safety validation pending)
+### Output cache (synthetic safety checks passed; actual reuse pending)
+
+Run [46694069941](https://github.com/the-drk/orbis-switch/actions/runs/46694069941)
+passed seven synthetic helper tests and workflow safety checks in 14 seconds.
+No emulator build, real output-cache restore or console execution occurred.
 
 - `cache_only: true` is the default: an exact cache miss stops before compilation.
   No old second-target output cache exists; one explicitly chosen build with

@@ -177,11 +177,14 @@ listed separately so a source edit is not mistaken for a working feature.
   allowlist. No rebuild or console execution.
   [Evidence: run 46601941661](https://github.com/the-drk/orbis-switch/actions/runs/46601941661).
 
-### Implemented, awaiting validation
+- **Second-target cache safety checks passed** in a 14-second hosted job: seven
+  synthetic tests checked saving, restoring, original build identity and rejection
+  of damaged/unexpected files. Workflow checks confirmed safe cache-only defaults.
+  This prevents accidental full builds; actual emulator cache reuse and debug-symbol
+  usability remain pending because no second-target cache has been populated yet.
+  [Evidence: run 46694069941](https://github.com/the-drk/orbis-switch/actions/runs/46694069941).
 
-- Second-target exact-input output cache and retained debug-symbol ELF added;
-  synthetic hosted safety checks pending. Default cache-only mode stops rather
-  than silently rebuilding. No second-target cache has been populated yet.
+### Implemented, awaiting validation
 
 - Second-target workflow hardening: import consistency is now a required gate,
   package output must exist with the expected file signature, and binary upload

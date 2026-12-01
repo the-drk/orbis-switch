@@ -13,13 +13,17 @@
 - This is a limited user report, not stable homebrew/game validation or a result
   for the separate main target. No repeat console test requested.
 
-## Second-target cache safeguards — validation pending
+## Second-target cache safeguards — run 46694069941 (233888c): PASS
 
 Exact-output caching, original debug-ELF retention and default cache-only stopping
-are implemented. A separate hosted synthetic check will test save/restore,
-corruption rejection and workflow defaults without compiling or running emulator
-code. No real second-target cache exists yet; population requires an explicitly
-chosen build. Neither synthetic checks nor cache availability prove console success.
+are implemented. A separate hosted synthetic check passed in 14 seconds: seven
+tests covered round-trip preservation of original build identity, corrupted/missing
+files, absent original ELF, unexpected files, allowlist and provenance validation.
+Workflow parsing confirmed cache-only default, stop-on-miss ordering, exact-key
+restore and compile/conversion skip gates. No emulator code was compiled or run.
+No real second-target cache exists yet; population requires an explicitly chosen
+build. Actual cache reuse, debug-symbol usability and packaging remain untested.
+Neither synthetic checks nor cache availability prove console success.
 
 ## Inner payload inspection: run 46601941661 (fb773c5): PASS
 

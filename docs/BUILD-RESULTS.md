@@ -267,3 +267,14 @@ prove current clean-build reproducibility or correctness on our console.
 - Not validated: console export availability, firmware 12.52 compatibility, runtime loading.
 - For comparison, the main target had 9 libraries and 187 undefined symbols (adds no libSceLibcInternal/libSceRandom).
 - Package build (`package: true`) still in progress when this was written; result to be recorded after the console test.
+
+## ps4-switch-emu core: first console test (pkg from run 46591642986, sha256 3676fb05...20d4): BOOTS TO LAUNCHER
+
+- Console: PS4 Pro, firmware 13.52 (owner-reported; earlier messages said 12.52, corrected), GoldHEN v2.4b18.12, fake PKG via Package Installer.
+- Installed and launched. `boot-trace.log`: 7 system modules (SystemService, UserService, VideoOut, AudioOut, Pad, Net,
+  Random) loaded with 0; 512 MiB flexible heap; `Core::System` constructed; CPU ~2078 MHz; Pro GPU mode off (console is a Pro);
+  user service init 0; swap handler installed. The log ends there because the owner closed the app by hand.
+- On screen: settings and the available-games list (launcher reached). No game, firmware, keys or homebrew were loaded.
+- Observed: 1 ms timed waits late by ~0.8 ms on average (1.0 ms worst); no AVX2/BMI2/FMA on this CPU.
+- Not tested: running any Switch software, GPU/Vulkan path under load, audio, input, performance. emulator.log, radv-ps4.log
+  and crash.log were not reviewed.

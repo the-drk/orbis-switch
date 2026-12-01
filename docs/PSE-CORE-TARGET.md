@@ -2,8 +2,10 @@
 
 **Status: hosted build, conversion, static import comparison and package creation passed.**
 Run [46591642986](https://github.com/the-drk/orbis-switch/actions/runs/46591642986) records 241 matching
-imports and a 62,259,200-byte PKG. Independent package-content inspection, console execution and
-performance remain unvalidated. Package creation does not establish installability.
+imports and a 62,259,200-byte PKG. Independent contents passed run 46601941661.
+The owner reports installation and settings startup on PS4 Pro firmware 13.52,
+but homebrew returns to the emulator menu. Performance and stable guest execution
+remain unvalidated; this is not general firmware compatibility certification.
 
 ## Why a second target
 
@@ -15,7 +17,7 @@ ps4-switch-emu core (pinned in `docs/SOURCES.json`) was read to contain, per its
 - a PS4 Pro GPU experiment (`patches/mesa-ps4-pro*.patch`, levels 0-2 chosen by `gpu-pro.txt`, level 0 = base-PS4 behaviour)
 - DualShock 4 rumble/motion, saves, DLC install and a launcher
 
-These feature/runtime claims remain upstream claims. This project has built the target, not run it.
+These feature/runtime claims remain upstream claims, beyond the limited owner-reported launcher test.
 `pse-core.yml` provides a separate hosted build/conversion/package baseline; it is not a runtime comparison.
 
 ## What the workflow does
@@ -23,9 +25,31 @@ These feature/runtime claims remain upstream claims. This project has built the 
 `pse-core.yml` (manual dispatch) clones ps4-switch-emu at the revision in `docs/SOURCES.json`, initialises its two
 submodules, then runs that project's own container build: `setup-toolchain.sh`, `build-mesa.sh`, `build-eden.sh`.
 It converts and statically checks the executable. Default uploads are text-only; `package: true` also
-builds upstream's package and uploads that public-source output for one day. It does not cache,
-run games or use private assets. Packaging currently repeats the full build; do not dispatch just
-to recheck existing text evidence. Future exact-input caching needs separate design and validation.
+builds upstream's package and uploads that public-source output for one day.
+It never runs games or uses private assets.
+
+### Output cache (implemented; hosted safety validation pending)
+
+- `cache_only: true` is the default: an exact cache miss stops before compilation.
+  No old second-target output cache exists; one explicitly chosen build with
+  `cache_only: false` is needed to populate it. No such build has been launched.
+- Key includes source/submodule pins, runner OS/architecture, converter helper,
+  cache helper and workflow. No partial-key fallback. Main-target caches are separate.
+- Hash-verified allowlist retains original `eden-cli` (including debug information),
+  OELF, EBOOT and three public build/conversion/source manifests. Original build
+  commit survives restore. These public outputs are cached, not uploaded as normal
+  artifacts; cache entries can expire or be evicted, so this is not permanent archival.
+- A hit skips emulator, sysroot and Mesa compilation and conversion; import checks
+  run again. Optional packaging may build its tool container, but not the emulator.
+  Newly packaged OELF/EBOOT must byte-match cached checked outputs before publication.
+- The upstream Dockerfile resolves floating apt/PacBrew/pip/converter inputs.
+  An output hit preserves an earlier environment snapshot, not proof that today's
+  resolved toolchain is identical. A different converter may block repackaging.
+- `force_clean: true` bypasses restore and save; also disable `cache_only` to
+  compile. It does not overwrite an existing immutable cache.
+- Synthetic tests do not establish real cache reuse, symbol usability, packaging
+  or console success. Exact-build symbols cannot be recovered by rebuilding and
+  assuming original crash addresses still apply.
 
 ## Known differences from the main target (do not assume they share anything)
 

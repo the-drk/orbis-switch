@@ -1,0 +1,37 @@
+name: Check second-target cache safeguards (no build)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cache-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Test synthetic output save, restore and corruption rejection
+        run: python3 -I scripts/test-pse-output-cache.py -v
+      - name: Install workflow parser (host tooling only)
+        run: python3 -m pip install PyYAML==6.0.3
+      - name: Check safe workflow defaults and build gates without building
+        shell: python
+        run: |
+          from pathlib import Path
+          import yaml
+          workflow = yaml.load(Path('.github/workflows/pse-core.yml').read_text(), Loader=yaml.BaseLoader)
+          inputs = workflow['on']['workflow_dispatch']['inputs']
+          assert inputs['cache_only']['default'] == 'true'
+          assert inputs['force_clean']['default'] == 'false'
+          assert inputs['package']['default'] == 'false'
+          steps = workflow['jobs']['pse-core']['steps']
+          stop = next(s for s in steps if s.get('name', '').startswith('Stop rather'))
+          assert 'inputs.cache_only' in stop['if'] and 'exit 1' in stop['run']
+          for name in ('Build container, PS4 sysroot and Mesa driver', 'Build the emulator',
+                       'Convert to OELF/EBOOT and inspect (no package, text only)'):
+              step = next(s for s in steps if s.get('name') == name)
+              assert step['if'] == "steps.outputs.outputs.cache-hit != 'true'"
+              assert steps.index(stop) < steps.index(step)
+          restore = next(s for s in steps if s.get('uses') == 'actions/cache/restore@v4')
+          assert 'restore-keys' not in restore['with']
+          assert "!inputs.force_clean" in restore['if']
+          print('PASS: cache-only defaults, miss stop, exact restore, and build skip gates')

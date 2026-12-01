@@ -16,6 +16,14 @@ on:
         description: Also build the installable .pkg (emulator only) and upload it for 1 day
         type: boolean
         default: false
+      cache_only:
+        description: Stop on cache miss instead of doing a full build
+        type: boolean
+        default: true
+      force_clean:
+        description: Explicitly bypass cache (also disable cache_only to build)
+        type: boolean
+        default: false
 permissions:
   contents: read
 env:
@@ -52,7 +60,32 @@ jobs:
             git -C "$RUNNER_TEMP/pse" submodule status
           } > ci-results/pse-sources-manifest.txt
           cat ci-results/pse-sources-manifest.txt
+      - name: Identify exact public output inputs
+        id: cache-key
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Fixed source/submodule commits cover their Dockerfile, scripts and patches.
+          # A cache hit is a preserved environment snapshot, not a newly resolved toolchain.
+          key=$(printf '%s\n' "$PSE_REV" "$(git -C "$RUNNER_TEMP/pse" submodule status)" \
+            "${{ hashFiles('scripts/pse-convert-check.sh', 'scripts/pse-output-cache.py', '.github/workflows/pse-core.yml') }}" | sha256sum | cut -d' ' -f1)
+          echo "key=pse-public-output-v1-${RUNNER_OS}-${RUNNER_ARCH}-$key" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: outputs
+        if: ${{ !inputs.force_clean }}
+        with:
+          path: .pse-output-cache
+          key: ${{ steps.cache-key.outputs.key }}
+      - name: Stop rather than rebuild without explicit choice
+        if: ${{ inputs.cache_only && steps.outputs.outputs.cache-hit != 'true' }}
+        run: |
+          echo 'No exact output cache. Disable cache_only explicitly to populate it with one build.'
+          exit 1
+      - name: Verify cached outputs and preserve original build provenance
+        if: steps.outputs.outputs.cache-hit == 'true'
+        run: python3 scripts/pse-output-cache.py restore .pse-output-cache "$RUNNER_TEMP/pse/out-ci" ci-results "$GITHUB_SHA"
       - name: Build container, PS4 sysroot and Mesa driver
+        if: steps.outputs.outputs.cache-hit != 'true'
         shell: bash
         env:
           JOBS: ${{ inputs.jobs || '4' }}
@@ -62,6 +95,7 @@ jobs:
           docker/run.sh scripts/setup-toolchain.sh
           docker/run.sh scripts/build-mesa.sh
       - name: Build the emulator
+        if: steps.outputs.outputs.cache-hit != 'true'
         shell: bash
         env:
           JOBS: ${{ inputs.jobs || '4' }}
@@ -70,7 +104,7 @@ jobs:
           cd "$RUNNER_TEMP/pse"
           docker/run.sh scripts/build-eden.sh
       - name: Record output provenance (text only)
-        if: always()
+        if: ${{ success() && steps.outputs.outputs.cache-hit != 'true' }}
         shell: bash
         run: |
           set -uo pipefail
@@ -93,6 +127,7 @@ jobs:
           ' > "$GITHUB_WORKSPACE/ci-results/pse-core-manifest.txt" 2>&1
           cat "$GITHUB_WORKSPACE/ci-results/pse-core-manifest.txt"
       - name: Convert to OELF/EBOOT and inspect (no package, text only)
+        if: steps.outputs.outputs.cache-hit != 'true'
         id: convert
         shell: bash
         run: |
@@ -106,14 +141,16 @@ jobs:
           exit "$rc"
       - name: Decode SCE imports of the converted OELF (text only)
         # Required gate: failed import consistency must block packaging/publication.
-        # Both ELFs are copied out of the build volume onto the runner only to be read; neither is uploaded.
+        # ELFs are read, not executed; public outputs are retained in the exact-input cache.
         shell: bash
         run: |
           set -uo pipefail
           cd "$RUNNER_TEMP/pse"
           mkdir -p out-ci
-          docker/run.sh bash -c 'cp /build/build/eden/bin/eden-cli /build/build/eden-fself-ci/eden-cli.oelf /work/out-ci/' \
+          if [[ '${{ steps.outputs.outputs.cache-hit }}' != true ]]; then
+          docker/run.sh bash -c 'cp /build/build/eden/bin/eden-cli /build/build/eden-fself-ci/eden-cli.oelf /build/build/eden-fself-ci/eboot.bin /work/out-ci/' \
             || { echo "could not copy the ELFs out of the build volume" > "$GITHUB_WORKSPACE/ci-results/pse-imports-manifest.txt"; exit 1; }
+          fi
           cd "$GITHUB_WORKSPACE"
           {
             echo "scope=SCE-aware static import decoding of the converted OELF; not console validation"
@@ -126,20 +163,38 @@ jobs:
             && mv ci-results/pse-imports-manifest.tmp ci-results/pse-imports-manifest.txt
           tail -n 40 ci-results/pse-imports-manifest.txt
           exit "${rc:-1}"
+      - name: Snapshot public outputs including debug-symbol ELF before packaging
+        if: ${{ steps.outputs.outputs.cache-hit != 'true' && !inputs.force_clean }}
+        run: python3 scripts/pse-output-cache.py save .pse-output-cache "$RUNNER_TEMP/pse/out-ci" ci-results "$GITHUB_SHA"
+      - uses: actions/cache/save@v4
+        if: ${{ steps.outputs.outputs.cache-hit != 'true' && !inputs.force_clean }}
+        with:
+          path: .pse-output-cache
+          key: ${{ steps.cache-key.outputs.key }}
       - name: Build the installable .pkg with upstream's package script (emulator only)
         if: ${{ inputs.package == true }}
         shell: bash
         run: |
-          set -uo pipefail
+          set -euo pipefail
           cd "$RUNNER_TEMP/pse"
+          if [[ '${{ steps.outputs.outputs.cache-hit }}' == true ]]; then
+            # Container tools are required for repackaging, not recompilation.
+            # Restore only the verified ELF into the fresh build volume.
+            docker/run.sh bash -c 'mkdir -p /build/build/eden/bin; cp /work/out-ci/eden-cli /build/build/eden/bin/eden-cli'
+          fi
           rm -rf out
           # Same call as ps4-switch-emu's README/packaging flow: a "00.xx" test version, base-PS4 identity (no PRO=1).
+          set +e
           docker/run.sh scripts/package-eden.sh 00.01 > "$GITHUB_WORKSPACE/ci-results/pse-pkg-build-log.txt" 2>&1
           rc=$?
+          set -e
           tail -n 40 "$GITHUB_WORKSPACE/ci-results/pse-pkg-build-log.txt"
           # A successful wrapper exit alone is not proof that it produced a PKG.
           expected='out/IV0000-SWEM00001_00-SWITCHEMU0000000.pkg'
           if [[ "$rc" == 0 ]]; then
+            # Packaging resolves floating converter inputs again. Never publish a
+            # package unless its converted outputs match the inspected snapshot.
+            docker/run.sh bash -c 'cmp /work/out-ci/eden-cli.oelf /build/build/eden-fself/eden-cli.oelf && cmp /work/out-ci/eboot.bin /build/build/eden-fself/eboot.bin' || rc=1
             if [[ ! -s "$expected" ]] || [[ "$(od -An -tx1 -N4 "$expected" | tr -d ' \n')" != 7f434e54 ]]; then
               echo 'FAIL=expected nonempty PKG with CNT magic not found'
               rc=1

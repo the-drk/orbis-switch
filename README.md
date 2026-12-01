@@ -7,10 +7,10 @@ Orbis Switch is an independent, experimental project built on
 Eden4, PS4 Switch Emu and Orbis-EDEN. We are starting from existing emulator work,
 not writing a new Switch emulator from scratch.
 
-> **Not ready to install or play yet.** There is no release package from this
-> project. The emulator now compiles and links in hosted CI, but has not been
-> tested on a console here, and we
-> have not demonstrated improved game performance.
+> **Experimental, not ready for games.** No release package is available. The
+> owner reports that the second-target test package installs and opens settings
+> on PS4 Pro firmware 13.52, but homebrew stops and returns to the emulator menu.
+> Game compatibility and improved performance have not been demonstrated.
 
 **Priority game targets:** The Legend of Zelda: Tears of the Kingdom and
 Super Mario Odyssey. These are goals, not supported/playable-game claims.
@@ -28,8 +28,8 @@ Super Mario Odyssey. These are goals, not supported/playable-game claims.
 | Complete emulator build | PS4 frontend compilation and executable linking passed in hosted CI |
 | EBOOT and static inspection | SDK output signatures and minimal EBOOT staging passed; console loading untested |
 | Core integration policy | Owner authorized AI-assisted work in this independent fork only |
-| Installable PS4 package | Not reached |
-| Console tests and game performance | Not tested by this project |
+| Installable PS4 package | Second-target candidate passed package checks; main packaging blocked |
+| Console tests and game performance | Owner reports second-target launcher works on PS4 Pro 13.52; homebrew fails; games unvalidated |
 
 [View Actions runs](https://github.com/the-drk/orbis-switch/actions)
 or read the [detailed build results](docs/BUILD-RESULTS.md).
@@ -179,6 +179,9 @@ listed separately so a source edit is not mistaken for a working feature.
 
 ### Implemented, awaiting validation
 
+- Second-target exact-input output cache and retained debug-symbol ELF added;
+  synthetic hosted safety checks pending. Default cache-only mode stops rather
+  than silently rebuilding. No second-target cache has been populated yet.
 
 - Second-target workflow hardening: import consistency is now a required gate,
   package output must exist with the expected file signature, and binary upload
@@ -186,7 +189,7 @@ listed separately so a source edit is not mistaken for a working feature.
   no full rebuild was launched just to review existing evidence.
 - Main-target PkgTool is blocked by its host runtime's missing usable `libssl`
   (run 46521879963). No legacy-library download or speculative workaround added.
-  Independent package-content inspection and all console tests remain pending.
+   Main-target package-content inspection and console tests remain pending.
 
 - Replaced original-machine paths in the main build configuration with paths
   relative to this repository. Some inherited packaging/reference scripts still
@@ -206,14 +209,17 @@ The runtime, OpenSSL, FFmpeg and bundled LZ4 builds pass, and the emulator
 frontend compiles and links successfully. Static ELF metadata inspection,
 SDK output signature checks and minimal EBOOT staging passed. Next is converted
 executable/import validation and review of package metadata/runtime requirements.
-The second target has produced a package, but independent content inspection and
-console execution have not passed. The main target's packaging remains blocked.
+The second target passed independent package-content inspection. The owner
+reports installation and launcher/settings startup on PS4 Pro 13.52; homebrew
+returns to the menu with a repeatable fault in the graphics-processing thread.
+The precise failing function remains unknown because the original debug-symbol
+ELF was not retained. Raw console logs remain local. Main packaging stays blocked.
 The artifact upload step emitted a Node 20
 deprecation warning, but completed successfully; it was not a build failure.
 
 The owner explicitly authorized AI-assisted core integration for this independent
 fork. Upstream policy files remain intact; no prohibited upstream contributions
-will be submitted. Hosted core compilation/linking passed; hardware validation remains pending.
+will be submitted. Launcher startup is user-reported; homebrew and games remain unvalidated.
 
 Failed attempts and their causes remain in [build results](docs/BUILD-RESULTS.md).
 

@@ -1,5 +1,26 @@
 # Hosted validation results
 
+## Owner-reported console outcome — December 1, 2026
+
+- Second-target candidate from run 46591642986 installs and opens launcher/settings
+  on PS4 Pro firmware 13.52, according to the owner. Homebrew launcher `.nro`
+  stops and returns to the emulator menu; no console restart was reported.
+  Exact homebrew filename/version remains unknown.
+- Local review indicates a repeated invalid-pointer read in the graphics-processing
+  thread, not established GPU hardware failure. Original ELF debug data was not
+  retained; the packaged executable lacks the needed section/debug tables.
+  No exact failing function or root cause established. No raw logs published.
+- This is a limited user report, not stable homebrew/game validation or a result
+  for the separate main target. No repeat console test requested.
+
+## Second-target cache safeguards — validation pending
+
+Exact-output caching, original debug-ELF retention and default cache-only stopping
+are implemented. A separate hosted synthetic check will test save/restore,
+corruption rejection and workflow defaults without compiling or running emulator
+code. No real second-target cache exists yet; population requires an explicitly
+chosen build. Neither synthetic checks nor cache availability prove console success.
+
 ## Inner payload inspection: run 46601941661 (fb773c5): PASS
 
 - Reused the existing fixed candidate; no emulator rebuild, repackaging, binary

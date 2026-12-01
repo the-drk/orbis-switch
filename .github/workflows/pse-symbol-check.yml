@@ -1,0 +1,36 @@
+name: Compare public candidate code with cached symbols (no build)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  symbols:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache/restore@v4
+        id: cache
+        with:
+          path: .pse-output-cache
+          key: pse-public-output-v1-Linux-X64-8a48e34fa6ca88a3e0498a4d4f2eb3a9fe84ada7d15823cd5b862306efb5db48
+          fail-on-cache-miss: true
+      - name: Verify public cache hashes
+        run: python3 scripts/pse-output-cache.py restore .pse-output-cache outputs ci-results "$GITHUB_SHA"
+      - name: Fetch fixed original public package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download 46591642986 --repo the-drk/orbis-switch --name pse-core-pkg --dir candidate
+      - name: Install host inspection tools only
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y python3-cryptography binutils
+      - name: Compare public executable functions without runtime logs or execution
+        run: |
+          /usr/bin/python3 scripts/pse-symbol-equivalence.py candidate/IV0000-SWEM00001_00-SWITCHEMU0000000.pkg outputs/eden-cli > ci-results/public-symbol-equivalence.txt
+          head -n 15 ci-results/public-symbol-equivalence.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-symbol-equivalence
+          path: ci-results/*.txt

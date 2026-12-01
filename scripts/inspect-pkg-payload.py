@@ -180,6 +180,7 @@ def main(path):
     check(payload['version.txt'][0] == b'00.01\n', 'Packaged version mismatch')
     print('PASS=inner payload allowlist and packaged EBOOT matches same-run conversion hash')
     print('NOT_VALIDATED=signature authenticity, installability, firmware exports, console execution')
+    return eboot
 
 
 if __name__ == '__main__':

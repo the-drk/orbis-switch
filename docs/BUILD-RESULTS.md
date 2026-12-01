@@ -1,5 +1,19 @@
 # Hosted validation results
 
+## Second-target cache population — run 46694549465 (40f4513): PASS
+
+- Explicitly approved one-time build completed in 25m37s with `cache_only=false`,
+  `force_clean=false`, `package=false`. Build, conversion and import gates passed.
+- Saved exact public output cache (57,873,149 compressed bytes), including original
+  76,793,504-byte ELF reported as containing debug information and not stripped.
+  Original build commit: `40f45139b7e73d356578f79ba0f5ba870ecdbac3`.
+- ELF SHA-256: `661e8f4abe18ccb25dbdca68639a0518dcea8c5d10bd5a566187ee633d1a5fba`.
+  EBOOT SHA-256: `5dddb3e2ced408773f4ef6f67f88dc48e4786011d8b63d115e20c30466c24213`.
+  This differs from the installed original candidate: do not apply old crash
+  addresses to these symbols without proving relevant code equivalence.
+- No package generated/published or console execution. Cache-only reuse check
+  launched separately as run 46699860320; result pending.
+
 ## Owner-reported console outcome — December 1, 2026
 
 - Second-target candidate from run 46591642986 installs and opens launcher/settings

@@ -184,7 +184,18 @@ listed separately so a source edit is not mistaken for a working feature.
   usability remain pending because no second-target cache has been populated yet.
   [Evidence: run 46694069941](https://github.com/the-drk/orbis-switch/actions/runs/46694069941).
 
+- **Second-target cache populated:** the approved hosted build passed and saved
+  outputs including the original ELF with debug information, avoiding future
+  full builds for unchanged inputs. No package or console test was run.
+  Cache-only reuse validation is running separately; old crash addresses must
+  not be assumed to match this new build.
+  [Build: run 46694549465](https://github.com/the-drk/orbis-switch/actions/runs/46694549465).
+
 ### Implemented, awaiting validation
+
+- Crash investigation: a no-build comparison will check original public package
+  code against cached build symbols. Only byte-matching code may support naming
+  an old-build function; new addresses alone are insufficient. No crash fix claimed.
 
 - Second-target workflow hardening: import consistency is now a required gate,
   package output must exist with the expected file signature, and binary upload

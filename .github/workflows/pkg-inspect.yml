@@ -1,0 +1,47 @@
+name: Inspect existing public candidate PKG (no build)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Fetch existing fixed public-source candidate without rebuilding
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p candidate ci-results
+          gh api repos/the-drk/orbis-switch/actions/runs/46591642986 > ci-results/source-run.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          run = json.loads(Path('ci-results/source-run.json').read_text())
+          assert run['conclusion'] == 'success'
+          assert run['head_sha'] == '7476c03b8652d6becf0ccb61d1f988067b0ecef3'
+          assert run['head_repository']['full_name'] == 'the-drk/orbis-switch'
+          PY
+          gh run download 46591642986 --repo the-drk/orbis-switch --name pse-core-pkg --dir candidate
+          echo 'source_run=46591642986 source_commit=7476c03b8652d6becf0ccb61d1f988067b0ecef3' > ci-results/pkg-source-manifest.txt
+          echo 'scope=existing public-source artifact only; no build, target execution or binary re-upload' >> ci-results/pkg-source-manifest.txt
+      - name: Independently inspect PKG envelope and metadata (not PFS inventory)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/inspect-pkg.py candidate/IV0000-SWEM00001_00-SWITCHEMU0000000.pkg \
+            --sha256 3676fb052e37174cdc4e9a1d0c2097895d86a136ff325765b0fd632c39dc20d4 \
+            --content-id IV0000-SWEM00001_00-SWITCHEMU0000000 \
+            > ci-results/pkg-inspection-manifest.txt
+          cat ci-results/pkg-inspection-manifest.txt
+      - name: Upload text inspection only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pkg-inspection-provenance
+          path: ci-results/*-manifest.txt
+          if-no-files-found: error

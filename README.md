@@ -167,6 +167,11 @@ listed separately so a source edit is not mistaken for a working feature.
 
 ### Implemented, awaiting validation
 
+- Added an inspection-only workflow for the existing second-target PKG: verifies
+  its recorded hash, package envelope and public metadata without compiling or
+  republishing it. Hosted validation pending; this is not a complete PFS payload
+  audit. See [inspection scope](docs/PKG-INSPECTION.md).
+
 - Second-target workflow hardening: import consistency is now a required gate,
   package output must exist with the expected file signature, and binary upload
   names one exact file. These enforcement changes await a future hosted run;

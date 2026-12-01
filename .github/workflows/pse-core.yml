@@ -51,6 +51,8 @@ jobs:
           git -C "$RUNNER_TEMP/pse" submodule update --init --depth 1
           git -C "$RUNNER_TEMP/pse/eden" apply --check "$GITHUB_WORKSPACE/patches/pse/0001-initialize-channel-state.patch"
           git -C "$RUNNER_TEMP/pse/eden" apply "$GITHUB_WORKSPACE/patches/pse/0001-initialize-channel-state.patch"
+          git -C "$RUNNER_TEMP/pse/eden" apply --check "$GITHUB_WORKSPACE/patches/pse/0002-bigger-jit-code-cache-on-cores-1-and-2.patch"
+          git -C "$RUNNER_TEMP/pse/eden" apply "$GITHUB_WORKSPACE/patches/pse/0002-bigger-jit-code-cache-on-cores-1-and-2.patch"
           # DolphinPS4 tracks all its scripts and compiler wrappers as mode 100644 (no executable files at all)
           # and ps4-switch-emu runs them directly: works on the author's machine, exit 126 on a Linux runner.
           chmod +x "$RUNNER_TEMP"/pse/scripts/*.sh "$RUNNER_TEMP"/pse/docker/*.sh \

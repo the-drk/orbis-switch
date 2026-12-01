@@ -209,6 +209,14 @@ listed separately so a source edit is not mistaken for a working feature.
 
 ### Implemented, awaiting PS4 build and console validation
 
+- JIT code cache raised to 64 MiB on guest cores 1 and 2 (was 32 MiB). The BotW
+  boot trace showed 72 cache-full clears in 870 s (43 on core 1, 27 on core 2, 2 on
+  core 0) at 1-9 fps with 0% GPU wait; each clear discards all translated code. This
+  is an experiment: it uses up to 64 MiB more of the flexible memory pool (about
+  300 MiB stayed free) and may not fix the slowdown. Pending a PS4 build and a
+  console run; compare the number of `code cache full` lines and the `perf:` fps.
+  Patch: `patches/pse/0002-bigger-jit-code-cache-on-cores-1-and-2.patch`.
+
 - Homebrew candidate fix initializes the channel pointer, matching Eden4. The
   original header failed the focused hosted test; the patched header passed with
   memory checks. PS4 build/package passed; console confirmation remains pending.

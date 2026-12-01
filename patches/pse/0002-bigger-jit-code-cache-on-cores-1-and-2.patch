@@ -1,0 +1,24 @@
+From: Orbis Switch independent fork
+Subject: 64 MiB JIT code cache on guest cores 1 and 2 (was 32 MiB)
+
+BotW boot trace (2026-12-02): 72 "code cache full, cleared" events in 870 s, 43 on core 1
+and 27 on core 2 (core 0: 2), game at 1-9 fps with 0% GPU wait. Every clear throws away all
+translated code and recompiles it. Raises cores 1-2 to 64 MiB; core 3 unchanged. Takes up to
+64 MiB more from the system flexible pool, which kept ~300 MiB free. Experiment, not a claimed fix.
+
+diff --git a/src/core/arm/dynarmic/arm_dynarmic_64.cpp b/src/core/arm/dynarmic/arm_dynarmic_64.cpp
+index ef55ea9..4296c59 100644
+--- a/src/core/arm/dynarmic/arm_dynarmic_64.cpp
++++ b/src/core/arm/dynarmic/arm_dynarmic_64.cpp
+@@ -372,7 +372,10 @@ void ArmDynarmic64::MakeJit(Common::PageTable* page_table, std::size_t address_s
+     // per core instead of 8 keeps hot code from being thrown away and recompiled. Core 0 gets 64:
+     // games run their main thread there (a 3D game filled 32 MiB 5 times in 11 minutes
+     // of play, every fill a recompile-everything hitch; cores 2-3 barely ran anything).
+-    config.code_cache_size = std::uint32_t(m_core_index == 0 ? 64_MiB : 32_MiB);
++    // Test 2026-12-02 (BotW): cores 1 and 2 cleared a full 32 MiB cache 43 and 27 times in 870 s
++    // (core 0: twice), with the game at 1-9 fps and 0% GPU wait. Cores 1-2 now get 64 MiB too;
++    // core 3 stays at 32 (it never filled). The flexible pool kept ~300 MiB free in that run.
++    config.code_cache_size = std::uint32_t(m_core_index <= 2 ? 64_MiB : 32_MiB);
+ #elif defined(ARCHITECTURE_arm64) || defined(__sun__) || defined(__NetBSD__) || defined(__DragonFly__) || defined(__OpenBSD__)
+     config.code_cache_size = std::uint32_t(128_MiB);
+ #else

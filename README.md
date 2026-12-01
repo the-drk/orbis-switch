@@ -148,6 +148,12 @@ listed separately so a source edit is not mistaken for a working feature.
 
 ### Implemented, awaiting validation
 
+- Added an OELF/EBOOT **conversion check** to the second target
+  (`scripts/pse-convert-check.sh`). It runs ps4-switch-emu's own `create-fself` call and
+  its segment check on the built ELF, then lists the converted file's headers and
+  imports as text. No package is made and nothing is uploaded except text. The script
+  was tested locally against a stub converter (pass and fail paths); it has not run in
+  the real container. See [second-target notes](docs/PSE-CORE-TARGET.md).
 - Changed this fork's user-data root to `/data/orbis-switch` without automatic
   migration or modification of upstream `/data/edenps4`. Fresh build pending.
 - Added hosted PkgTool candidate creation from the explicit staging descriptor.

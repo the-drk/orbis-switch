@@ -43,8 +43,10 @@ It does not package, cache, run games or use private assets.
 ## Gates before this target is trusted
 
 1. Done once (run 46529446460). Keep recording every run in `BUILD-RESULTS.md`.
-2. Compare binary size and imports against the main target's ELF using `scripts/ci-inspect.sh` ideas;
-   do not assume the same SDK imports.
+2. Done for the intermediate ELF (see BUILD-RESULTS). Next: the converted OELF/EBOOT. `scripts/pse-convert-check.sh`
+   runs ps4-switch-emu's own `create-fself` call and OELF check and records headers and imports as text
+   (pending its first real run). Then compare the converted file with the main target's OELF
+   (`scripts/inspect-orbis-imports.py` output); do not assume the same SDK imports.
 3. Only then consider console tests, under the project rule that console runs need separate approval.
 4. Keep Pro GPU mode and fastmem at upstream defaults. Enabling either needs its own validated step.
 

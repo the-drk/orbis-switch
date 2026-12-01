@@ -215,7 +215,8 @@ listed separately so a source edit is not mistaken for a working feature.
   is an experiment: it uses up to 64 MiB more of the flexible memory pool (about
   300 MiB stayed free) and may not fix the slowdown. Pending a PS4 build and a
   console run; compare the number of `code cache full` lines and the `perf:` fps.
-  Patch: `patches/pse/0002-bigger-jit-code-cache-on-cores-1-and-2.patch`.
+  Patch: `patches/pse/0002-bigger-jit-code-cache-on-cores-1-and-2.patch` Build and package passed in
+  [run 46742587839](https://github.com/the-drk/orbis-switch/actions/runs/46742587839); console result pending.
 
 - Homebrew candidate fix initializes the channel pointer, matching Eden4. The
   original header failed the focused hosted test; the patched header passed with

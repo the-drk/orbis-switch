@@ -1,5 +1,17 @@
 # Hosted validation results
 
+## Corrected homebrew candidate — run 46706458193 (0da51e2): PASS
+
+- Approved corrected build/package completed in 25m21s. Applied the one-line
+  channel initializer with patch hash recorded; build/conversion/import gates passed.
+- Saved a separate corrected output cache with original debug-symbol ELF. Packaging
+  reconversion byte-matched the checked cached OELF/EBOOT before publication.
+- One-day PKG: 62,259,200 bytes, SHA-256
+  `bd2674e6f20d0912805c4c72cc9d0a9264cdac72bd875636670c0e13c1e7713f`.
+  EBOOT: `ff4d219c90bd7f309e4356dace38c9d751026d09637f411bd1d3dc38e907a10f`.
+- Independent inner-payload inspection pending. No console execution; this does
+  not establish that the reported homebrew crash is fixed on PS4.
+
 ## Homebrew channel initialization — run 46701418779 (e307626): PASS
 
 - Hosted 10s test compiled the actual pinned channel header with minimal type and

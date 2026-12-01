@@ -193,6 +193,11 @@ listed separately so a source edit is not mistaken for a working feature.
 
 ### Verified investigation — December 1, 2026
 
+- **Corrected candidate built and packaged successfully.** Build, conversion,
+  imports and package/conversion byte matching passed; corrected debug symbols
+  and outputs are cached. Independent payload inspection and PS4 confirmation
+  remain pending. [Run 46706458193](https://github.com/the-drk/orbis-switch/actions/runs/46706458193).
+
 - **Cache reuse passed without rebuilding** (2m32s), and public code comparison
   identified the failing buffer-cache function. A focused test reproduced the
   uninitialized-pointer defect and passed after initialization. This validates
@@ -204,7 +209,7 @@ listed separately so a source edit is not mistaken for a working feature.
 
 - Homebrew candidate fix initializes the channel pointer, matching Eden4. The
   original header failed the focused hosted test; the patched header passed with
-  memory checks. Full PS4 build/package and console confirmation remain pending.
+  memory checks. PS4 build/package passed; console confirmation remains pending.
   Changed source cannot reuse the old executable as a corrected build.
   [Test: run 46701418779](https://github.com/the-drk/orbis-switch/actions/runs/46701418779).
 

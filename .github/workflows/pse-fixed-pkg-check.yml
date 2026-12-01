@@ -1,0 +1,45 @@
+name: Inspect corrected homebrew candidate (no build)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Fetch fixed corrected public-source package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p candidate ci-results
+          gh run download 46706458193 --repo the-drk/orbis-switch --name pse-core-pkg --dir candidate
+      - name: Check package metadata against fixed corrected build
+        run: |
+          python3 scripts/inspect-pkg.py candidate/IV0000-SWEM00001_00-SWITCHEMU0000000.pkg --sha256 bd2674e6f20d0912805c4c72cc9d0a9264cdac72bd875636670c0e13c1e7713f --content-id IV0000-SWEM00001_00-SWITCHEMU0000000 > ci-results/fixed-pkg-metadata-manifest.txt
+      - name: Install host inspection dependency only
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y python3-cryptography
+      - name: Verify exact payload and corrected same-build EBOOT
+        shell: bash
+        run: |
+          /usr/bin/python3 - <<'PY' > ci-results/fixed-pkg-payload-manifest.txt
+          import importlib.util
+          spec = importlib.util.spec_from_file_location('payload', 'scripts/inspect-pkg-payload.py')
+          payload = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(payload)
+          # Explicit second public candidate only; no unrestricted package inputs.
+          payload.HASH = 'bd2674e6f20d0912805c4c72cc9d0a9264cdac72bd875636670c0e13c1e7713f'
+          payload.EBOOT = 'ff4d219c90bd7f309e4356dace38c9d751026d09637f411bd1d3dc38e907a10f'
+          print('source_run=46706458193 source_commit=0da51e2f9304effa600cb53385664aeeff43593f')
+          payload.main('candidate/IV0000-SWEM00001_00-SWITCHEMU0000000.pkg')
+          PY
+          cat ci-results/fixed-pkg-payload-manifest.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fixed-pkg-inspection
+          path: ci-results/*.txt

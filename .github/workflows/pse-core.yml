@@ -2,7 +2,9 @@ name: ps4-switch-emu core build (second target)
 # Builds the pinned ps4-switch-emu core (Eden + PS4 port, with fastmem, multi-core and the PS4 Pro GPU
 # experiment compiled in but off by default) in that project's own build container. This is a SEPARATE
 # target from bootstrap.yml: different toolchain (clang 21 + its own Mesa build vs. orbis-sdk-v1 on LLVM 18).
-# It uploads text manifests only, never a package, and runs no games or private assets.
+# By default it uploads text manifests only. With the manual input `package: true` it also builds ps4-switch-emu's
+# own fake-PKG (emulator only: no keys, firmware or games) and uploads it as a ONE-DAY artifact for a console test.
+# It never runs games or uses private assets.
 on:
   workflow_dispatch:
     inputs:
@@ -10,6 +12,10 @@ on:
         description: Parallel compile jobs inside the container
         type: string
         default: '4'
+      package:
+        description: Also build the installable .pkg (emulator only) and upload it for 1 day
+        type: boolean
+        default: false
 permissions:
   contents: read
 env:
@@ -121,10 +127,40 @@ jobs:
             && mv ci-results/pse-imports-manifest.tmp ci-results/pse-imports-manifest.txt
           tail -n 40 ci-results/pse-imports-manifest.txt
           exit "${rc:-1}"
+      - name: Build the installable .pkg with upstream's package script (emulator only)
+        if: ${{ inputs.package == true }}
+        shell: bash
+        run: |
+          set -uo pipefail
+          cd "$RUNNER_TEMP/pse"
+          rm -rf out
+          # Same call as ps4-switch-emu's README/packaging flow: a "00.xx" test version, base-PS4 identity (no PRO=1).
+          docker/run.sh scripts/package-eden.sh 00.01 > "$GITHUB_WORKSPACE/ci-results/pse-pkg-build-log.txt" 2>&1
+          rc=$?
+          tail -n 40 "$GITHUB_WORKSPACE/ci-results/pse-pkg-build-log.txt"
+          {
+            echo "scope=package build for a console test; not a console result"
+            echo "package_script_exit=$rc"
+            for f in out/*.pkg; do
+              [ -f "$f" ] || continue
+              echo "$(basename "$f") size=$(stat -c %s "$f") sha256=$(sha256sum "$f" | cut -d' ' -f1) first8=$(od -An -tx1 -N8 "$f" | tr -d ' \n')"
+            done
+            ls -la out 2>&1
+          } > "$GITHUB_WORKSPACE/ci-results/pse-pkg-manifest.txt"
+          cat "$GITHUB_WORKSPACE/ci-results/pse-pkg-manifest.txt"
+          exit "$rc"
       - name: Upload text provenance only
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: pse-core-provenance
           path: ci-results/pse-*-manifest.txt
+          if-no-files-found: error
+      - name: Upload the .pkg for 1 day (emulator only; repo is public, so anyone signed in could download it)
+        if: ${{ inputs.package == true && success() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: pse-core-pkg
+          path: ${{ runner.temp }}/pse/out/*.pkg
+          retention-days: 1
           if-no-files-found: error

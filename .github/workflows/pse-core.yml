@@ -129,6 +129,22 @@ jobs:
             && mv ci-results/pse-imports-manifest.tmp ci-results/pse-imports-manifest.txt
           tail -n 40 ci-results/pse-imports-manifest.txt
           exit "${rc:-1}"
+      - name: Save the symbol table of eden-cli (text only, to map console crash addresses)
+        # The build is not bit-for-bit reproducible, so a crash address only maps to the binary of the SAME run.
+        # This saves names and addresses (no code) next to that run's .pkg. Informational.
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -uo pipefail
+          cd "$RUNNER_TEMP/pse"
+          mkdir -p out-ci
+          docker/run.sh bash -c '
+            f=/build/build/eden/bin/eden-cli
+            NM=$(command -v llvm-nm-21 || command -v llvm-nm || command -v nm)
+            { echo "eden-cli sha256=$(sha256sum "$f" | cut -d" " -f1)"; "$NM" -C -n --defined-only "$f"; } | gzip -9 > /work/out-ci/eden-cli-symbols.txt.gz
+          '
+          ls -la out-ci/eden-cli-symbols.txt.gz
+          echo "eden-cli symbols: $(stat -c %s out-ci/eden-cli-symbols.txt.gz) bytes gz" >> "$GITHUB_WORKSPACE/ci-results/pse-sources-manifest.txt"
       - name: Build the installable .pkg with upstream's package script (emulator only)
         if: ${{ inputs.package == true || github.event_name == 'push' }}
         shell: bash
@@ -158,6 +174,14 @@ jobs:
           name: pse-core-provenance
           path: ci-results/pse-*-manifest.txt
           if-no-files-found: error
+      - name: Upload eden-cli symbol table for 3 days (names and addresses only)
+        if: ${{ (inputs.package == true || github.event_name == 'push') && always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: pse-core-symbols
+          path: ${{ runner.temp }}/pse/out-ci/eden-cli-symbols.txt.gz
+          retention-days: 3
+          if-no-files-found: warn
       - name: Upload the .pkg for 1 day (emulator only; repo is public, so anyone signed in could download it)
         if: ${{ (inputs.package == true || github.event_name == 'push') && success() }}
         uses: actions/upload-artifact@v4

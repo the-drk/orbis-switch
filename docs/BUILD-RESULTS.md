@@ -278,3 +278,17 @@ prove current clean-build reproducibility or correctness on our console.
 - Observed: 1 ms timed waits late by ~0.8 ms on average (1.0 ms worst); no AVX2/BMI2/FMA on this CPU.
 - Not tested: running any Switch software, GPU/Vulkan path under load, audio, input, performance. emulator.log, radv-ps4.log
   and crash.log were not reviewed.
+
+## ps4-switch-emu core: second console test (same pkg, firmware 13.52): CRASH in GPU thread (SIGBUS), unmapped
+
+- Guest startup was reached: `emulator.log` shows 4 GiB emulated DRAM, 512 GiB fastmem arena, Vulkan device created
+  (AMD GCN4 minmax warning), HLE services (VI, AM, BSD, NVDRV) initialised, last line `nvdrv SetAruid`. Same last line
+  in the previous run (`emulator.log.old`): the stop point is deterministic.
+- `radv-ps4.log`: Gnm winsys initialised at GPU layout level 0 (base PS4: 2 SEs, 18 CUs), 21 buffer objects, 5 submits
+  completed by the GPU (0 memory writes checked, no faults). `gpu-fault.txt` / `gpu-hang.txt` not present.
+- `crash.log` (two identical crashes): `signal 10 (code 3)` thread `GPU`, fault address = rip = 0x9fd173 (ELF 0x5fd173),
+  rax/rsi/rdx 0x40, rdi 1. Stack code addresses (ELF): 0x6c4109, 0x6b4ec5, 0x5625af, 0x1d812e9, 0x5a0206, 0x59f7cb.
+- Not yet known: which function that is. The tested binary was not kept and builds are not reproducible, so the
+  addresses cannot be mapped to a different build. The workflow now saves an `eden-cli` symbol table (names and addresses
+  only) per run as `pse-core-symbols`, next to that run's .pkg; the next package/crash pair can be mapped.
+- Benign log noise seen: `SetEdenPath` load/tas not directories, `cemuhookudp` unknown engine, BSD "Network isn't initialized".

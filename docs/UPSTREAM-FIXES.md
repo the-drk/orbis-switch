@@ -22,7 +22,8 @@
   unrelated to the demonstrated pointer defect.
 - Fix is scoped to this independent fork; preserve GPL notices and component
   policy files. No submission to upstream is authorized. Hosted header regression
-  pending; full PS4 build and actual homebrew outcome still unvalidated.
+  passed run 46701418779: original construction fails, patched construction passes.
+  Full PS4 build and actual homebrew outcome still unvalidated.
 
 ## Inner payload allowlist failure (46601068769)
 

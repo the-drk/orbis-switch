@@ -1,5 +1,18 @@
 # Hosted validation results
 
+## Homebrew channel initialization — run 46701418779 (e307626): PASS
+
+- Hosted 10s test compiled the actual pinned channel header with minimal type and
+  container stubs. The original header compiled, then failed the expected empty
+  channel assertion on prefilled storage (SIGABRT), reproducing the defect.
+- One-line pointer initializer patch applied with context checking. Patched header
+  passed three storage patterns, null-state and later binding checks with host
+  AddressSanitizer/UndefinedBehaviorSanitizer enabled. Lifecycle methods are stubbed;
+  this is construction coverage, not full GPU emulation or thread/lifetime coverage.
+- Expected negative-control failure is part of a passing regression job, not a
+  failed emulator build. No full corrected build, package or console test launched.
+  Cache key now includes patch hashes; old cached executable is not a fixed build.
+
 ## Second-target cache reuse — run 46699860320: PASS
 
 Cache-only run completed in 2m32s, restored and verified original output hashes,

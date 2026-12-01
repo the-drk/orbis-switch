@@ -191,16 +191,27 @@ listed separately so a source edit is not mistaken for a working feature.
   not be assumed to match this new build.
   [Build: run 46694549465](https://github.com/the-drk/orbis-switch/actions/runs/46694549465).
 
-### Implemented, awaiting validation
+### Verified investigation — December 1, 2026
 
-- Homebrew crash candidate fix: initialize the channel pointer, matching Eden4's
-  existing fix, so the no-channel safety check works reliably. Hosted real-header
-  regression test pending. It is not yet a verified PS4 crash fix; changed source
-  intentionally cannot reuse the old executable cache as a corrected build.
+- **Cache reuse passed without rebuilding** (2m32s), and public code comparison
+  identified the failing buffer-cache function. A focused test reproduced the
+  uninitialized-pointer defect and passed after initialization. This validates
+  the small source fix in a host fixture, not PS4 homebrew execution.
+  [Cache](https://github.com/the-drk/orbis-switch/actions/runs/46699860320) ·
+  [Regression](https://github.com/the-drk/orbis-switch/actions/runs/46701418779).
 
-- Crash investigation: a no-build comparison will check original public package
-  code against cached build symbols. Only byte-matching code may support naming
-  an old-build function; new addresses alone are insufficient. No crash fix claimed.
+### Implemented, awaiting PS4 build and console validation
+
+- Homebrew candidate fix initializes the channel pointer, matching Eden4. The
+  original header failed the focused hosted test; the patched header passed with
+  memory checks. Full PS4 build/package and console confirmation remain pending.
+  Changed source cannot reuse the old executable as a corrected build.
+  [Test: run 46701418779](https://github.com/the-drk/orbis-switch/actions/runs/46701418779).
+
+- Crash investigation: the no-build comparison matched the complete failing
+  buffer-cache function against cached symbols. This identified a specific
+  uninitialized-pointer defect, not general PS4 GPU failure. No console fix claimed.
+  [Comparison: run 46700463368](https://github.com/the-drk/orbis-switch/actions/runs/46700463368).
 
 - Second-target workflow hardening: import consistency is now a required gate,
   package output must exist with the expected file signature, and binary upload

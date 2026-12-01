@@ -35,8 +35,9 @@ passed seven synthetic helper tests and workflow safety checks in 14 seconds.
 No emulator build, real output-cache restore or console execution occurred.
 
 - `cache_only: true` is the default: an exact cache miss stops before compilation.
-  The explicitly approved build 46694549465 populated the cache with
-  `cache_only: false`; separate cache-only reuse run 46699860320 is pending.
+  The explicitly approved baseline build 46694549465 populated the cache with
+  `cache_only: false`; cache-only reuse passed run 46699860320. The channel-pointer
+  fix changes inputs and therefore requires a separate corrected build/cache.
 - Key includes source/submodule pins, runner OS/architecture, converter helper,
   cache helper and workflow. No partial-key fallback. Main-target caches are separate.
 - Hash-verified allowlist retains original `eden-cli` (including debug information),

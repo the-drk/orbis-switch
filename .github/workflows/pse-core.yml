@@ -100,6 +100,29 @@ jobs:
           rc=$?
           cat "$GITHUB_WORKSPACE/ci-results/pse-convert-manifest.txt"
           exit "$rc"
+      - name: Decode SCE imports of the converted OELF (text only)
+        # Informational: a failure is recorded in the manifest and does not hide the conversion result above.
+        # Both ELFs are copied out of the build volume onto the runner only to be read; neither is uploaded.
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -uo pipefail
+          cd "$RUNNER_TEMP/pse"
+          mkdir -p out-ci
+          docker/run.sh bash -c 'cp /build/build/eden/bin/eden-cli /build/build/eden-fself-ci/eden-cli.oelf /work/out-ci/' \
+            || { echo "could not copy the ELFs out of the build volume" > "$GITHUB_WORKSPACE/ci-results/pse-imports-manifest.txt"; exit 1; }
+          cd "$GITHUB_WORKSPACE"
+          {
+            echo "scope=SCE-aware static import decoding of the converted OELF; not console validation"
+            python3 -I scripts/inspect-orbis-imports.py "$RUNNER_TEMP/pse/out-ci/eden-cli" "$RUNNER_TEMP/pse/out-ci/eden-cli.oelf"
+            echo "INSPECTOR_EXIT=$?"
+          } > ci-results/pse-imports-manifest.txt 2>&1
+          rc=$(sed -n 's/^INSPECTOR_EXIT=//p' ci-results/pse-imports-manifest.txt)
+          # Keep the artifact small and text-only: the inspector prints one line per import.
+          head -c 400000 ci-results/pse-imports-manifest.txt > ci-results/pse-imports-manifest.tmp \
+            && mv ci-results/pse-imports-manifest.tmp ci-results/pse-imports-manifest.txt
+          tail -n 40 ci-results/pse-imports-manifest.txt
+          exit "${rc:-1}"
       - name: Upload text provenance only
         if: always()
         uses: actions/upload-artifact@v4

@@ -156,6 +156,11 @@ listed separately so a source edit is not mistaken for a working feature.
 
 ### Implemented, awaiting validation
 
+- Added an optional **installable package build** to the second target (`pse-core.yml`
+  input `package: true`): ps4-switch-emu's own packaging script, emulator only (no keys,
+  firmware or games), uploaded as a one-day artifact for a first console test. This
+  deliberately relaxes the no-binary-upload rule for this one artifact, per the owner.
+  Not yet run. See the [console test checklist](docs/PSE-CORE-CONSOLE-TEST.md).
 - Added a **SCE-aware import decode** of the second target's converted OELF, using
   `scripts/inspect-orbis-imports.py` (now accepting optional file paths; defaults for the
   main target unchanged). It prints library names and imports as text and compares the

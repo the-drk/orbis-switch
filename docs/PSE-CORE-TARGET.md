@@ -46,7 +46,7 @@ It does not package, cache, run games or use private assets.
 2. Done for the intermediate ELF and for the OELF/EBOOT conversion (see BUILD-RESULTS). Next: SCE-aware import
    decoding of the converted OELF (`scripts/inspect-orbis-imports.py ELF OELF`, pending its first run), then a
    side-by-side comparison with the main target's OELF. Do not assume the same SDK imports.
-3. Only then consider console tests, under the project rule that console runs need separate approval.
+3. Package build and console test: see `docs/PSE-CORE-CONSOLE-TEST.md`. Only then consider console tests, under the project rule that console runs need separate approval.
 4. Keep Pro GPU mode and fastmem at upstream defaults. Enabling either needs its own validated step.
 
 ## Handoff notes for the next session (human or AI)

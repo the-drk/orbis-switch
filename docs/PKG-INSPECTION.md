@@ -27,3 +27,21 @@ Hosted validation passed in [run 46600338662](https://github.com/the-drk/orbis-s
 package hash matched; 14 metadata entries, title ID SWEM00001, APP_VER 00.01,
 ATTRIBUTE 0 and the 512x512 icon header passed. The limitations above remain.
 No local probe or console run is authorized by this workflow.
+
+## Inner payload parser (hosted validation pending)
+
+`inspect-pkg-payload.py` is restricted to this exact public candidate SHA-256.
+It uses only the builder's public all-zero development passcode, not console or
+commercial-content keys. AES-XTS uses Ubuntu's packaged Python cryptography.
+Decrypted bytes remain in memory; no executable is launched or extracted to disk.
+
+Independent format parsing follows public definitions at LibOrbisPkg commit
+`643477263b2644e0803e0f58b8726ea4e3f3b7d4`: PfsStructs.cs, PfsProperties.cs,
+PfsReader.cs, PFSCReader.cs, XtsDecryptReader.cs and Util/Crypto.cs. No upstream
+implementation is vendored. Unsupported layouts and bounds failures stop inspection.
+
+The intended allowlist is EBOOT, version.txt, generated SFO/icon and builder-added
+keystone. EBOOT must match `f4759880...09330e`, from the **same source run's**
+conversion manifest, not a different target or rebuild. A package-script second
+conversion may differ; such a mismatch must be investigated rather than accepted.
+This adds no signature-authenticity, firmware-export, installation or runtime proof.

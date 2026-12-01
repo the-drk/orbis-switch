@@ -173,6 +173,11 @@ listed separately so a source edit is not mistaken for a working feature.
 
 ### Implemented, awaiting validation
 
+- Extended the inspection-only workflow to read the existing public candidate's
+  inner filesystem, check an exact runtime-file allowlist and compare packaged
+  EBOOT with its same-run conversion hash. Hosted validation pending; no rebuild,
+  binary re-publication or target execution.
+
 
 - Second-target workflow hardening: import consistency is now a required gate,
   package output must exist with the expected file signature, and binary upload

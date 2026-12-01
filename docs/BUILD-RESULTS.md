@@ -255,3 +255,15 @@ prove current clean-build reproducibility or correctness on our console.
   `/build/dps4-mesa` with `cp -a` (which keeps modes) and runs `/build/dps4-mesa/scripts/build-mesa.sh` directly;
   DolphinPS4's `scripts/*.sh` are also mode 100644 (the submodule has no executable files at all) -> exit code 126.
 - Fix applied, awaiting validation: add `vendor/DolphinPS4/scripts/*.sh` to the workflow's `chmod +x`. Still no build output.
+
+## ps4-switch-emu core: SCE import decode (commit c8f711e; run ID not recorded): PASS (static only)
+
+- `scripts/inspect-orbis-imports.py` decoded the converted `eden-cli.oelf` with SCE-aware parsing.
+- 11 needed libraries resolved by real name: libkernel, libSceAudioOut, libScePad, libSceSystemService,
+  libSceGnmDriver, libSceVideoOut, libSceLibcInternal, libSceUserService, libSceSysmodule, libSceNet, libSceRandom.
+- `PASS=241`: original undefined symbols match converted NIDs, all with valid library/module identities. `INSPECTOR_EXIT=0`.
+- The converted-OELF undefined-symbol count printed by readelf in the earlier conversion run was not re-compared here;
+  a 241 vs 242 difference, if any, is unverified.
+- Not validated: console export availability, firmware 12.52 compatibility, runtime loading.
+- For comparison, the main target had 9 libraries and 187 undefined symbols (adds no libSceLibcInternal/libSceRandom).
+- Package build (`package: true`) still in progress when this was written; result to be recorded after the console test.

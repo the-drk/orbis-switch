@@ -195,8 +195,10 @@ listed separately so a source edit is not mistaken for a working feature.
 
 - **Corrected candidate built and packaged successfully.** Build, conversion,
   imports and package/conversion byte matching passed; corrected debug symbols
-  and outputs are cached. Independent payload inspection and PS4 confirmation
-  remain pending. [Run 46706458193](https://github.com/the-drk/orbis-switch/actions/runs/46706458193).
+  and outputs are cached. Independent metadata/payload inspection also passed;
+  PS4 confirmation remains pending.
+  [Build 46706458193](https://github.com/the-drk/orbis-switch/actions/runs/46706458193) ·
+  [Inspection 46711967368](https://github.com/the-drk/orbis-switch/actions/runs/46711967368).
 
 - **Cache reuse passed without rebuilding** (2m32s), and public code comparison
   identified the failing buffer-cache function. A focused test reproduced the

@@ -1,5 +1,12 @@
 # Hosted validation results
 
+## Corrected candidate independent inspection — run 46711967368 (c43f129): PASS
+
+Reused corrected PKG without rebuilding. Metadata checks and exact five-file
+payload passed; packaged EBOOT matches run 46706458193 conversion. Both included
+SDK modules byte-match pinned public OpenOrbis samples. No unexpected files.
+Console installation/homebrew outcome for this corrected package remains untested.
+
 ## Corrected homebrew candidate — run 46706458193 (0da51e2): PASS
 
 - Approved corrected build/package completed in 25m21s. Applied the one-line

@@ -28,7 +28,7 @@ package hash matched; 14 metadata entries, title ID SWEM00001, APP_VER 00.01,
 ATTRIBUTE 0 and the 512x512 icon header passed. The limitations above remain.
 No local probe or console run is authorized by this workflow.
 
-## Inner payload parser (hosted validation pending)
+## Inner payload parser (hosted validation passed)
 
 `inspect-pkg-payload.py` is restricted to this exact public candidate SHA-256.
 It uses only the builder's public all-zero development passcode, not console or
@@ -44,7 +44,9 @@ The initial allowlist failed in run 46601068769: SFO/icon are outer metadata,
 not inner files; upstream also includes two small OpenOrbis sample modules.
 The corrected allowlist is EBOOT, version.txt, builder-added keystone and exactly
 libc.prx/libSceFios2.prx, requiring byte equality with pinned public OpenOrbis
-samples and fixed hashes. Revalidation pending. Source/license details are in
+samples and fixed hashes. Revalidation passed in run 46601941661 (fb773c5):
+all five inner files matched the allowlist, both modules matched public sample
+bytes, and EBOOT matched its same-run conversion hash. Source/license details are in
 UPSTREAM-FIXES.md. No arbitrary console modules are accepted.
 EBOOT must match `f4759880...09330e`, from the **same source run's**
 conversion manifest, not a different target or rebuild. A package-script second

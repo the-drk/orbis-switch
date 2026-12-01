@@ -1,5 +1,20 @@
 # Hosted validation results
 
+## Inner payload inspection: run 46601941661 (fb773c5): PASS
+
+- Reused the existing fixed candidate; no emulator rebuild, repackaging, binary
+  re-publication or target execution. Envelope/metadata checks passed again.
+- Parsed outer PFS and the inner five-file payload: eboot.bin, version.txt,
+  sce_sys/keystone, sce_module/libc.prx and sce_module/libSceFios2.prx.
+- EBOOT matches the same source run's conversion manifest:
+  `f4759880c7ed427db78f149187ab2ed598dc05df26ed2c48ce61bbdbad09330e`.
+- Both SDK modules match fixed hashes AND exact bytes fetched from public
+  OpenOrbis commit `0a1aaf9dd4a92695538bdeb09fb056d06dd11725`.
+  No unexpected runtime files; version.txt is 00.01 plus newline.
+- Corrects the prior inspector's mistaken allowlist, not the package contents.
+  Signature authenticity, firmware exports, installability and console behavior
+  remain unvalidated. No console approval inferred from a static pass.
+
 ## Inner payload inspection: run 46601068769 (685b26f): FAIL (allowlist)
 
 - Read-only PFS parsing succeeded and packaged EBOOT matched the same-run

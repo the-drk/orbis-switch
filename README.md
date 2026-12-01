@@ -171,12 +171,13 @@ listed separately so a source edit is not mistaken for a working feature.
   512x512 icon header passed. Inner filesystem/EBOOT identity and console behavior
   remain unvalidated. [Evidence: run 46600338662](https://github.com/the-drk/orbis-switch/actions/runs/46600338662).
 
-### Implemented, awaiting validation
+- **Second-target package contents checked:** the packaged executable matches its
+  same-run build conversion, and the two included SDK modules exactly match
+  pinned public OpenOrbis samples. The five-file inner payload matches the explicit
+  allowlist. No rebuild or console execution.
+  [Evidence: run 46601941661](https://github.com/the-drk/orbis-switch/actions/runs/46601941661).
 
-- Extended the inspection-only workflow to read the existing public candidate's
-  inner filesystem, check an exact runtime-file allowlist and compare packaged
-  EBOOT with its same-run conversion hash. Hosted validation pending; no rebuild,
-  binary re-publication or target execution.
+### Implemented, awaiting validation
 
 
 - Second-target workflow hardening: import consistency is now a required gate,

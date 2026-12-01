@@ -22,4 +22,8 @@ runtime file inventory. This cannot establish EBOOT equality, absence of extra
 payload files, installability, signature validity, complete PNG integrity or
 console compatibility. Full payload inspection remains a separate gate.
 
-Hosted validation pending. No local probe or console run is authorized by this workflow.
+Hosted validation passed in [run 46600338662](https://github.com/the-drk/orbis-switch/actions/runs/46600338662)
+(commit c33467f), taking 20s without rebuilding. The expected 62,259,200-byte
+package hash matched; 14 metadata entries, title ID SWEM00001, APP_VER 00.01,
+ATTRIBUTE 0 and the 512x512 icon header passed. The limitations above remain.
+No local probe or console run is authorized by this workflow.

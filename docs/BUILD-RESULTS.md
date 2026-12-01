@@ -1,5 +1,21 @@
 # Hosted validation results
 
+## Existing PKG metadata: run 46600338662 (c33467f): PASS
+
+- Inspection-only job passed in 20s; reused the existing public candidate from
+  run 46591642986 after checking source run/commit/repository. No compilation,
+  repackaging, binary re-publication or target execution.
+- SHA-256 `3676fb052e37174cdc4e9a1d0c2097895d86a136ff325765b0fd632c39dc20d4`
+  and declared size 62,259,200 bytes matched. Package table/body/PFS bounds and
+  14 unique metadata entries passed the independent parser.
+- Public SFO: PS4 Switch Emu, SWEM00001, APP_VER/VERSION 00.01, CATEGORY gd,
+  ATTRIBUTE 0 (no Pro attribute); content ID matches the expected candidate.
+  Icon PNG header reports 512x512; SHA-256
+  `c307f7faab92d4d22e706e65bb546d9cb67e5c41798e6afd388439ed97f35ce4`.
+- Does NOT enumerate/decrypt PFS payload files, compare packaged EBOOT, validate
+  complete PNG data or cryptographic signatures, or prove installability/runtime.
+- Text artifact upload passed; Node 20 deprecation annotation was nonfatal.
+
 ## Merged-work evidence review (no new build dispatched)
 
 ### Main run 46521879963 (94bc739): FAIL at host packaging

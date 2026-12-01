@@ -165,12 +165,14 @@ listed separately so a source edit is not mistaken for a working feature.
   on-console isolation test occurred.
   [Evidence](https://github.com/the-drk/orbis-switch/actions/runs/46521879963).
 
+- **Existing second-target package metadata independently checked in 20s**, with
+  no rebuild or binary re-publication: recorded package hash/size, bounded regions,
+  14 metadata entries, title ID SWEM00001/version 00.01, unset Pro attributes and
+  512x512 icon header passed. Inner filesystem/EBOOT identity and console behavior
+  remain unvalidated. [Evidence: run 46600338662](https://github.com/the-drk/orbis-switch/actions/runs/46600338662).
+
 ### Implemented, awaiting validation
 
-- Added an inspection-only workflow for the existing second-target PKG: verifies
-  its recorded hash, package envelope and public metadata without compiling or
-  republishing it. Hosted validation pending; this is not a complete PFS payload
-  audit. See [inspection scope](docs/PKG-INSPECTION.md).
 
 - Second-target workflow hardening: import consistency is now a required gate,
   package output must exist with the expected file signature, and binary upload

@@ -130,13 +130,24 @@ listed separately so a source edit is not mistaken for a working feature.
   descriptor, and this is not an installable package or console result.
   [Evidence: run 46521132315](https://github.com/the-drk/orbis-switch/actions/runs/46521132315).
 
+### Verified successes — December 1, 2026
+
+- **Built the ps4-switch-emu core on hosted CI (second target).** The pinned
+  ps4-switch-emu core (fastmem, multi-core, a PS4 Pro GPU experiment off by default)
+  built in its own container, including its Mesa GPU driver. The text manifest
+  records the pinned source revisions and an `eden-cli` x86-64 ELF with debug info
+  (SHA-256 `7cde70d8...e611`). Two earlier attempts failed on missing execute
+  permissions in a submodule; see `docs/BUILD-RESULTS.md`. This shows the code
+  compiles and links, not that it runs on a PS4 or is faster than the main target.
+  [Evidence: run 46529446460](https://github.com/the-drk/orbis-switch/actions/runs/46529446460).
+- **Inspected the second target's ELF.** A re-run (run ID not recorded) added size, header,
+  required libraries and an undefined-symbol count to the manifest: 76,793,504 bytes,
+  11 PS4-named library dependencies (the main target's 9, plus `libSceLibcInternal`
+  and `libSceRandom`), 242 undefined dynamic symbols. This is static inspection of an
+  intermediate ELF, not import resolution, a SELF/EBOOT or a console result.
+
 ### Implemented, awaiting validation
 
-- Added a manual **second build target** workflow (`pse-core.yml`) that tries to
-  build the pinned ps4-switch-emu core in its own container, to compare a base
-  with fastmem, multi-core and a PS4 Pro GPU experiment against the current one.
-  It has never been run; it produces text manifests only. See
-  [second-target notes](docs/PSE-CORE-TARGET.md).
 - Changed this fork's user-data root to `/data/orbis-switch` without automatic
   migration or modification of upstream `/data/edenps4`. Fresh build pending.
 - Added hosted PkgTool candidate creation from the explicit staging descriptor.

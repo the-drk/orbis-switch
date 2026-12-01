@@ -234,3 +234,47 @@ prove current clean-build reproducibility or correctness on our console.
   ROMFS, private keys, firmware or games staged. Text manifests alone uploaded.
 - Passing file signature/presence checks is not full SELF validation. Import
   resolution, package requirements, PKG generation and console tests remain open.
+
+## ps4-switch-emu core build (second target), first run on `claude/run-pse-core` (fa98936; run ID not recorded): FAIL
+
+- Failed in "Build container, PS4 sysroot and Mesa driver" after the container image built (the only warning,
+  Docker's `FromPlatformFlagConstDisallowed`, is harmless).
+- Cause: `scripts/setup-toolchain.sh` line 13 runs `vendor/DolphinPS4/toolchain/build-libcxx.sh` directly, and
+  DolphinPS4 stores its scripts as git mode 100644, so the shell returned `Permission denied` (exit code 126).
+  Verified in the submodule's git index at the pinned commit.
+- Upstream check: ps4-switch-emu's own scripts are mostly 100755; DolphinPS4 has no executable files at all.
+  No upstream fix found; the workaround is a `chmod +x` in the workflow.
+
+## Second run (d8423fa; run ID not recorded): FAIL (progressed)
+
+- The toolchain step passed. New failure in `scripts/build-mesa.sh` line 45: it copies DolphinPS4's `scripts/`,
+  `port/` and `toolchain/` to `/build/dps4-mesa` with `cp -a` (modes kept) and runs the copy's `build-mesa.sh`,
+  which is also mode 100644 -> exit code 126.
+- Fix: also `chmod +x` `vendor/DolphinPS4/scripts/*.sh`.
+
+## Run 46529446460 (47efae9): PASS
+
+- Toolchain, Mesa driver and emulator builds all passed on a hosted runner; the text manifests were uploaded.
+- Source manifest: ps4-switch-emu `1c6066e8685829df884ba6de0bce39c45a663bbb`, submodules `eden`
+  `68e15e05f5c3bc19d20bd09fb2f32ce4fecc2e9c` and `vendor/DolphinPS4` `ff03f381e8e66cc0ee6105fb63d9a9726f1e85a5`
+  (all as pinned in `docs/SOURCES.json`).
+- Output: `./bin/eden-cli`, ELF 64-bit LSB PIE, x86-64, dynamically linked, with debug info, not stripped;
+  SHA-256 `7cde70d81f607d3e5ebf945ec825e10632394acd063bca51e70807441eb8e611`. Size, imports and program
+  headers were not collected in this run.
+- This is compilation and linking only. No EBOOT/package was made, nothing was loaded on a console, and no
+  performance or compatibility result exists for this target. Its imports have not been compared with the main target.
+
+## ps4-switch-emu core build, re-run with ELF inspection on `claude/run-pse-core` (cb1b9c8; run ID not recorded): PASS
+
+- Same pinned sources; the new inspection step ran and was uploaded as text.
+- `./bin/eden-cli`: 76,793,504 bytes; ELF64 x86-64, type DYN, entry 0x20, 10 program headers, 5,519 section headers
+  (debug info); SHA-256 `d6669001f681af7896a4fe04d70a3cb846644998b0614c97dfce96486b1b157f`.
+- The SHA-256 differs from run 46529446460 (`7cde70d8...`) for identical source pins, so this build is not
+  bit-for-bit reproducible between runs (cause not investigated).
+- NEEDED (all `.so`): libSceVideoOut, libSceAudioOut, libScePad, libSceSystemService, libSceGnmDriver, libkernel,
+  libSceLibcInternal, libSceUserService, libSceSysmodule, libSceNet, libSceRandom. Compared with the main target's
+  nine, all nine appear here; this target also needs libSceLibcInternal and libSceRandom.
+- 242 undefined dynamic symbols (`llvm-readelf-21 --dyn-syms`, column "UND"). The main target's 187 were counted on
+  its converted OELF with an SCE-aware decoder, so the two numbers are not directly comparable.
+- Not established: whether those two extra libraries and the symbols resolve on any console firmware, the converted
+  OELF/SELF, an EBOOT, a package, or any run on a console.

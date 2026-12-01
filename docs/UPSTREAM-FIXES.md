@@ -1,5 +1,28 @@
 # Upstream comparisons
 
+## Main host PkgTool libssl failure (run 46521879963)
+
+Reviewed public packaging entry points during the merged-work audit:
+
+- alechurri/nx-on-orbis `package-eden.sh`: Windows PkgTool.Core.exe; not a Linux
+  host-runtime fix.
+- xatyy/Eden4 `runtime/scripts/make-pkg.sh`: invokes its own toolchain PkgTool;
+  no direct fix for the older SDK executable's Linux libssl discovery.
+- ps4-switch-emu at `1c6066e8685829df884ba6de0bce39c45a663bbb`,
+  `scripts/package-eden.sh`: delegates to pinned DolphinPS4 make-pkg inside its
+  own container; this route produced a package in run 46591642986. Its separate
+  environment is evidence for that target, not permission to mix SDK/runtime outputs.
+- MrKitsune9/Orbis-EDEN `ci/70-package.sh`: executable or dotnet DLL fallback;
+  no established compatible-host-runtime correction for this exact SDK binary.
+- cualquiercosa327/ProsperoEden `tools/package-headless-native.sh` and
+  niakw/ProsperoEden-Encore `tools/build-package.sh`: PS5 deployment/package flows,
+  not a PS4 PkgTool libssl fix; no ABI/SDK assumptions imported.
+
+Except for the pinned second target these were current HEAD reference checks,
+not reproducible replacement-tool pins. No code or legacy host libraries imported.
+Next main-package work must select and pin a supported tool/runtime environment
+or source-built tool, then test packaging independently of emulator compilation.
+
 On failures, review the four PS4 sources in SOURCES.json and relevant PS5 ports.
 Record the relevant file, revision, finding and validation result here or in
 BUILD-RESULTS.md. A similar error is a lead, not proof a patch applies to Orbis.

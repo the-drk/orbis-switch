@@ -154,26 +154,26 @@ listed separately so a source edit is not mistaken for a working feature.
   step. This is a file-format check, not a console load. Run ID not recorded; run of
   commit `0557fcd` on `claude/run-pse-core`.
 
+- **Reviewed merged second-target results:** run 46591642986 passed comparison of
+  all 241 named imports and produced a 62,259,200-byte PKG using upstream's
+  packaging flow. This supersedes the earlier pending import/package status;
+  neither firmware export availability nor console execution is established.
+  [Evidence](https://github.com/the-drk/orbis-switch/actions/runs/46591642986).
+- **Main data-isolation build passed before packaging failed:** run 46521879963
+  built `/data/orbis-switch` into the frontend, passed static/staging checks and
+  saved outputs before the host PkgTool `libssl` failure. No data migration or
+  on-console isolation test occurred.
+  [Evidence](https://github.com/the-drk/orbis-switch/actions/runs/46521879963).
+
 ### Implemented, awaiting validation
 
-- Added an optional **installable package build** to the second target (`pse-core.yml`
-  input `package: true`): ps4-switch-emu's own packaging script, emulator only (no keys,
-  firmware or games), uploaded as a one-day artifact for a first console test. This
-  deliberately relaxes the no-binary-upload rule for this one artifact, per the owner.
-  Not yet run. See the [console test checklist](docs/PSE-CORE-CONSOLE-TEST.md).
-- Added a **SCE-aware import decode** of the second target's converted OELF, using
-  `scripts/inspect-orbis-imports.py` (now accepting optional file paths; defaults for the
-  main target unchanged). It prints library names and imports as text and compares the
-  imports with the original ELF's undefined symbols. Not yet run in CI; it may report a
-  mismatch if the two bases name their imports differently, which would itself be informative.
-- Changed this fork's user-data root to `/data/orbis-switch` without automatic
-  migration or modification of upstream `/data/edenps4`. Fresh build pending.
-- Added hosted PkgTool candidate creation from the explicit staging descriptor.
-  Validation pending; no binary package upload or console installation enabled.
-
-- PkgTool acceptance and actual PKG creation remain unvalidated. The project ID
-  is provisional, inherited user-data paths remain unchanged, and no installable
-  PKG is produced.
+- Second-target workflow hardening: import consistency is now a required gate,
+  package output must exist with the expected file signature, and binary upload
+  names one exact file. These enforcement changes await a future hosted run;
+  no full rebuild was launched just to review existing evidence.
+- Main-target PkgTool is blocked by its host runtime's missing usable `libssl`
+  (run 46521879963). No legacy-library download or speculative workaround added.
+  Independent package-content inspection and all console tests remain pending.
 
 - Replaced original-machine paths in the main build configuration with paths
   relative to this repository. Some inherited packaging/reference scripts still
@@ -193,8 +193,9 @@ The runtime, OpenSSL, FFmpeg and bundled LZ4 builds pass, and the emulator
 frontend compiles and links successfully. Static ELF metadata inspection,
 SDK output signature checks and minimal EBOOT staging passed. Next is converted
 executable/import validation and review of package metadata/runtime requirements.
-No emulator package or
-console execution has passed yet. The artifact upload step emitted a Node 20
+The second target has produced a package, but independent content inspection and
+console execution have not passed. The main target's packaging remains blocked.
+The artifact upload step emitted a Node 20
 deprecation warning, but completed successfully; it was not a build failure.
 
 The owner explicitly authorized AI-assisted core integration for this independent
@@ -243,7 +244,8 @@ games or use private assets.
 The owner authorized public-source executable outputs in Actions cache storage.
 Only an explicit allowlist is cached: ELF/OELF/EBOOT, build provenance text, and
 two SDK CMake text files. No games, keys, firmware or raw console logs are cached.
-Caches are not private in a public repository. Downloadable artifacts remain text-only.
+Caches are not private in a public repository. Main-target artifacts remain text-only;
+the second target's explicit `package: true` option publishes its PKG for one day.
 
 An exact key covers build scripts, frontend, patches, toolchain, workflow and
 installed host package/tool versions. No partial-key fallback is used. On a hit,

@@ -1,5 +1,39 @@
 # Hosted validation results
 
+## Merged-work evidence review (no new build dispatched)
+
+### Main run 46521879963 (94bc739): FAIL at host packaging
+
+- Emulator build, conversion, import/SELF checks and minimal staging passed.
+  The compiled frontend now selects `/data/orbis-switch`; console behavior is untested.
+- Cache snapshot records original build commit `94bc7399b6f4f29760597c43980c1f20e5b03e46`.
+  New EBOOT SHA-256: `7405f8aacf3b057134ec9c55f68e69716456c5157044687746c530898b597124`.
+- `package-tool-manifest.txt`: `No usable version of libssl was found`; PkgTool aborted
+  at ci-package.sh line 27. Tool SHA-256:
+  `7a96c138aaa5d36a2c39817c9febd27aafb4d9c64086a75f3672eaff81da8e5f`.
+  This is a host packaging-tool runtime failure, not an emulator link failure.
+- The completion watcher was cancelled by server restart; the Actions run itself failed.
+  No candidate package or console result. See UPSTREAM-FIXES for comparison findings.
+
+### Second target run 46591642986: PASS (hosted only)
+
+- Downloaded and reviewed text provenance, not console logs or private assets.
+- `pse-imports-manifest.txt`: `PASS=241` named undefined symbols match converted
+  NIDs with valid library/module identities; `INSPECTOR_EXIT=0`. Eleven libraries,
+  compared with main's nine and 187 imports. The decoder skips unnamed entries,
+  unlike the earlier readelf UND row count of 242.
+- `pse-pkg-manifest.txt`: package script exit 0; expected CNT signature;
+  `IV0000-SWEM00001_00-SWITCHEMU0000000.pkg`, 62,259,200 bytes, SHA-256
+  `3676fb052e37174cdc4e9a1d0c2097895d86a136ff325765b0fd632c39dc20d4`.
+- This verifies reported package creation, not independent payload inspection,
+  firmware export availability, installability or execution. Upstream title/data
+  identity remains SWEM00001 and `/data/switch-emu`; collision review is required.
+- Branch-only follow-up `fa15c87` also records the 241-import pass. Its temporary
+  push-trigger workflows were not merged. Tracked Python bytecode was preserved.
+- New workflow enforcement (required import gate, nonempty expected PKG/signature,
+  exact upload path) is implemented but not yet hosted-validated. No 25-minute
+  rebuild launched solely for these checks. Output reproducibility is not established.
+
 ## Package staging: run 46521132315 (f98b8a8): PASS
 
 - Cache restored/hash-verified; build stages skipped. Runtime inspection job:

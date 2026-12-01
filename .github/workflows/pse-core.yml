@@ -105,9 +105,8 @@ jobs:
           cat "$GITHUB_WORKSPACE/ci-results/pse-convert-manifest.txt"
           exit "$rc"
       - name: Decode SCE imports of the converted OELF (text only)
-        # Informational: a failure is recorded in the manifest and does not hide the conversion result above.
+        # Required gate: failed import consistency must block packaging/publication.
         # Both ELFs are copied out of the build volume onto the runner only to be read; neither is uploaded.
-        continue-on-error: true
         shell: bash
         run: |
           set -uo pipefail
@@ -138,6 +137,14 @@ jobs:
           docker/run.sh scripts/package-eden.sh 00.01 > "$GITHUB_WORKSPACE/ci-results/pse-pkg-build-log.txt" 2>&1
           rc=$?
           tail -n 40 "$GITHUB_WORKSPACE/ci-results/pse-pkg-build-log.txt"
+          # A successful wrapper exit alone is not proof that it produced a PKG.
+          expected='out/IV0000-SWEM00001_00-SWITCHEMU0000000.pkg'
+          if [[ "$rc" == 0 ]]; then
+            if [[ ! -s "$expected" ]] || [[ "$(od -An -tx1 -N4 "$expected" | tr -d ' \n')" != 7f434e54 ]]; then
+              echo 'FAIL=expected nonempty PKG with CNT magic not found'
+              rc=1
+            fi
+          fi
           {
             echo "scope=package build for a console test; not a console result"
             echo "package_script_exit=$rc"
@@ -161,6 +168,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: pse-core-pkg
-          path: ${{ runner.temp }}/pse/out/*.pkg
+          path: ${{ runner.temp }}/pse/out/IV0000-SWEM00001_00-SWITCHEMU0000000.pkg
           retention-days: 1
           if-no-files-found: error

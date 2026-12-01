@@ -1,7 +1,9 @@
 # Second build target: ps4-switch-emu core
 
-**Status: builds on hosted CI (run 46529446460); nothing else validated.** Compiles and links to an `eden-cli` ELF.
-No EBOOT/package, import comparison, console run or performance result exists for this target.
+**Status: hosted build, conversion, static import comparison and package creation passed.**
+Run [46591642986](https://github.com/the-drk/orbis-switch/actions/runs/46591642986) records 241 matching
+imports and a 62,259,200-byte PKG. Independent package-content inspection, console execution and
+performance remain unvalidated. Package creation does not establish installability.
 
 ## Why a second target
 
@@ -13,15 +15,17 @@ ps4-switch-emu core (pinned in `docs/SOURCES.json`) was read to contain, per its
 - a PS4 Pro GPU experiment (`patches/mesa-ps4-pro*.patch`, levels 0-2 chosen by `gpu-pro.txt`, level 0 = base-PS4 behaviour)
 - DualShock 4 rumble/motion, saves, DLC install and a launcher
 
-These are upstream claims. This project has not built or run any of it. `pse-core.yml` exists to answer one
-question cheaply: **does that core build on hosted CI**, so the two bases can be compared on the same footing.
+These feature/runtime claims remain upstream claims. This project has built the target, not run it.
+`pse-core.yml` provides a separate hosted build/conversion/package baseline; it is not a runtime comparison.
 
 ## What the workflow does
 
 `pse-core.yml` (manual dispatch) clones ps4-switch-emu at the revision in `docs/SOURCES.json`, initialises its two
 submodules, then runs that project's own container build: `setup-toolchain.sh`, `build-mesa.sh`, `build-eden.sh`.
-It uploads text manifests only (source revisions; hash and `file` output of any `eden*` executables found).
-It does not package, cache, run games or use private assets.
+It converts and statically checks the executable. Default uploads are text-only; `package: true` also
+builds upstream's package and uploads that public-source output for one day. It does not cache,
+run games or use private assets. Packaging currently repeats the full build; do not dispatch just
+to recheck existing text evidence. Future exact-input caching needs separate design and validation.
 
 ## Known differences from the main target (do not assume they share anything)
 
@@ -30,7 +34,7 @@ It does not package, cache, run games or use private assets.
 | Toolchain | OpenOrbis + `orbis-sdk-v1`, LLVM 18 | OpenOrbis + PacBrew in a container, clang 21 |
 | GPU driver | prebuilt Mesa RADV from `orbis-sdk-v1` | Mesa built from source with DolphinPS4 patches |
 | Runtime | `orbis-compat` | DolphinPS4 runtime |
-| Output | ELF, OELF, EBOOT checked | ELF 76.8 MB (11 PS4 libs: main's 9 plus libSceLibcInternal and libSceRandom); OELF 78.6 MB and EBOOT 60.4 MB converted, segment check passed; no package |
+| Output | ELF, OELF, EBOOT checked; host PkgTool blocked by libssl | ELF 76.8 MB (11 PS4 libs: main's 9 plus libSceLibcInternal and libSceRandom); OELF 78.6 MB, EBOOT 60.4 MB, PKG 62.3 MB; static checks passed |
 
 ## Unverified assumptions in the workflow
 
@@ -43,10 +47,12 @@ It does not package, cache, run games or use private assets.
 ## Gates before this target is trusted
 
 1. Done once (run 46529446460). Keep recording every run in `BUILD-RESULTS.md`.
-2. Done for the intermediate ELF and for the OELF/EBOOT conversion (see BUILD-RESULTS). Next: SCE-aware import
-   decoding of the converted OELF (`scripts/inspect-orbis-imports.py ELF OELF`, pending its first run), then a
-   side-by-side comparison with the main target's OELF. Do not assume the same SDK imports.
-3. Package build and console test: see `docs/PSE-CORE-CONSOLE-TEST.md`. Only then consider console tests, under the project rule that console runs need separate approval.
+2. Conversion and SCE-aware decoding passed: 241 named undefined symbols vs main's 187; 11 libraries vs 9.
+   The readelf count of 242 includes its unnamed undefined entry; the decoder compares named imports.
+   Firmware export availability remains untested. Import checking is now a required workflow gate
+   (workflow enforcement change awaits a future hosted run).
+3. Package creation passed; independently inspect package contents/provenance before installation.
+   See `docs/PSE-CORE-CONSOLE-TEST.md`; console runs still require separate approval.
 4. Keep Pro GPU mode and fastmem at upstream defaults. Enabling either needs its own validated step.
 
 ## Handoff notes for the next session (human or AI)

@@ -5,6 +5,7 @@ from collections import Counter
 import hashlib
 from pathlib import Path
 import struct
+import sys
 
 
 def require(condition, message):
@@ -63,9 +64,13 @@ def nid(name):
     return base64.b64encode(hashed).decode().rstrip('=').replace('/', '-')
 
 
-def main():
-    original = Elf('build-eden/bin/eden-ps4')
-    converted = Elf('build-eden/bin/eden-ps4.oelf')
+def main(argv=None):
+    # Optional: inspect-orbis-imports.py ORIGINAL_ELF CONVERTED_OELF (defaults: the main target's paths).
+    argv = list(sys.argv[1:] if argv is None else argv)
+    require(len(argv) in (0, 2), 'usage: inspect-orbis-imports.py [ORIGINAL_ELF CONVERTED_OELF]')
+    original_path, converted_path = argv or ('build-eden/bin/eden-ps4', 'build-eden/bin/eden-ps4.oelf')
+    original = Elf(original_path)
+    converted = Elf(converted_path)
     segments = [p for p in converted.programs if p[0] == 0x61000000]
     dynamics = [p for p in converted.programs if p[0] == 2]
     require(len(segments) == len(dynamics) == 1, 'Expected SCE dynlib and dynamic segments')

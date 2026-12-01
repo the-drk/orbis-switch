@@ -30,7 +30,7 @@ It does not package, cache, run games or use private assets.
 | Toolchain | OpenOrbis + `orbis-sdk-v1`, LLVM 18 | OpenOrbis + PacBrew in a container, clang 21 |
 | GPU driver | prebuilt Mesa RADV from `orbis-sdk-v1` | Mesa built from source with DolphinPS4 patches |
 | Runtime | `orbis-compat` | DolphinPS4 runtime |
-| Output | ELF, OELF, EBOOT checked | ELF only: 76.8 MB, 11 PS4 libs (main's 9 plus libSceLibcInternal and libSceRandom); no OELF/EBOOT yet |
+| Output | ELF, OELF, EBOOT checked | ELF 76.8 MB (11 PS4 libs: main's 9 plus libSceLibcInternal and libSceRandom); OELF 78.6 MB and EBOOT 60.4 MB converted, segment check passed; no package |
 
 ## Unverified assumptions in the workflow
 
@@ -43,10 +43,9 @@ It does not package, cache, run games or use private assets.
 ## Gates before this target is trusted
 
 1. Done once (run 46529446460). Keep recording every run in `BUILD-RESULTS.md`.
-2. Done for the intermediate ELF (see BUILD-RESULTS). Next: the converted OELF/EBOOT. `scripts/pse-convert-check.sh`
-   runs ps4-switch-emu's own `create-fself` call and OELF check and records headers and imports as text
-   (pending its first real run). Then compare the converted file with the main target's OELF
-   (`scripts/inspect-orbis-imports.py` output); do not assume the same SDK imports.
+2. Done for the intermediate ELF and for the OELF/EBOOT conversion (see BUILD-RESULTS). Next: SCE-aware import
+   decoding of the converted OELF (`scripts/inspect-orbis-imports.py ELF OELF`, pending its first run), then a
+   side-by-side comparison with the main target's OELF. Do not assume the same SDK imports.
 3. Only then consider console tests, under the project rule that console runs need separate approval.
 4. Keep Pro GPU mode and fastmem at upstream defaults. Enabling either needs its own validated step.
 

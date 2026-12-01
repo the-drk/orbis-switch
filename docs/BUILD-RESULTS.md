@@ -1,5 +1,19 @@
 # Hosted validation results
 
+## Inner payload inspection: run 46601068769 (685b26f): FAIL (allowlist)
+
+- Read-only PFS parsing succeeded and packaged EBOOT matched the same-run
+  conversion SHA-256 `f4759880c7ed427db78f149187ab2ed598dc05df26ed2c48ce61bbdbad09330e`.
+- The intended allowlist was wrong: SFO/icon live in outer PKG metadata, while
+  inner PFS contains EBOOT, version.txt, keystone and two SDK sample modules:
+  sce_module/libc.prx (3424 bytes), libSceFios2.prx (3200 bytes).
+- Pinned DolphinPS4 make-pkg.sh copies these from OpenOrbis samples/piglet.
+  OpenOrbis contains matching-name public source dummy implementations under
+  src/modules/libc and src/modules/libSceFios2. This is not yet byte provenance.
+- Follow-up requires byte equality against pinned OpenOrbis public samples,
+  plus their independently fixed hashes, before allowing those two files.
+  It does not permit arbitrary console modules. Hosted revalidation pending.
+
 ## Existing PKG metadata: run 46600338662 (c33467f): PASS
 
 - Inspection-only job passed in 20s; reused the existing public candidate from

@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import struct
 import sys
+import urllib.request
 import zlib
 
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
@@ -155,7 +156,23 @@ def main(path):
     for name, (data, compressed) in sorted(payload.items()):
         check(compressed == len(data), 'Compressed inner file unsupported')
         print(f'file={name} size={len(data)} sha256={sha(data).hex()}', flush=True)
-    allowed = {'eboot.bin', 'version.txt', 'sce_sys/param.sfo', 'sce_sys/icon0.png', 'sce_sys/keystone'}
+    # SFO/icon are public PKG metadata entries, not files in this inner PFS.
+    modules = {
+        'sce_module/libSceFios2.prx': '905cf6b7c699eccb6b95291fc4dcaf5ce2d2605f450f36496d9b973777afa745',
+        'sce_module/libc.prx': '8ac205d14351edb241238b372b2f1c3350a6385a271483d4867fe9a33bc6e4d3',
+    }
+    # Require independent byte equality with the pinned public OpenOrbis samples,
+    # not merely a familiar filename or the hash observed in this package.
+    revision = '0a1aaf9dd4a92695538bdeb09fb056d06dd11725'
+    for name, expected in modules.items():
+        url = ('https://raw.githubusercontent.com/OpenOrbis/OpenOrbis-PS4-Toolchain/'
+               + revision + '/samples/piglet/' + name)
+        with urllib.request.urlopen(url, timeout=30) as response:
+            public = response.read(1024 * 1024)
+        check(sha(public).hex() == expected, 'Public SDK sample hash mismatch')
+        check(name in payload and payload[name][0] == public, 'Packaged SDK sample mismatch')
+        print(f'module_source={name} OpenOrbis={revision} byte_match=PASS', flush=True)
+    allowed = {'eboot.bin', 'version.txt', 'sce_sys/keystone', *modules}
     check(set(payload) == allowed, 'Payload allowlist mismatch')
     eboot = payload['eboot.bin'][0]
     check(sha(eboot).hex() == EBOOT and eboot[:4] == bytes.fromhex('4f153d1d'),

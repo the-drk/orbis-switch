@@ -1,5 +1,20 @@
 # Upstream comparisons
 
+## Inner payload allowlist failure (46601068769)
+
+- DolphinPS4 `ff03f381e8e66cc0ee6105fb63d9a9726f1e85a5`, scripts/make-pkg.sh,
+  unconditionally copies OpenOrbis samples/piglet/sce_module/*.prx. Pinned
+  ps4-switch-emu packaging calls this helper with NO_RIGHT_SPRX=1; the two small
+  PRX samples are separate from excluded right.sprx and optional Sony modules.
+- nx-on-orbis `11b2c656` and Orbis-EDEN `f004df1c`, package-eden.sh, explicitly
+  copy the same libc/libSceFios2 samples. Eden4 `fab246cb` runtime make-pkg.sh
+  uses the same wildcard. These explain packaging, not firmware compatibility.
+- Both ProsperoEden PS5 trees were checked; their deployment layout is not a
+  PS4 PFS/module provenance fix. No PS5 assumptions imported.
+- OpenOrbis `0a1aaf9dd4a92695538bdeb09fb056d06dd11725` provides the samples,
+  dummy C implementations in src/modules, and GPLv3 license. Follow-up compares
+  exact public sample bytes; familiar Sony-style names alone are not sufficient.
+
 ## Main host PkgTool libssl failure (run 46521879963)
 
 Reviewed public packaging entry points during the merged-work audit:

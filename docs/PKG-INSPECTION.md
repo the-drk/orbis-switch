@@ -40,8 +40,13 @@ Independent format parsing follows public definitions at LibOrbisPkg commit
 PfsReader.cs, PFSCReader.cs, XtsDecryptReader.cs and Util/Crypto.cs. No upstream
 implementation is vendored. Unsupported layouts and bounds failures stop inspection.
 
-The intended allowlist is EBOOT, version.txt, generated SFO/icon and builder-added
-keystone. EBOOT must match `f4759880...09330e`, from the **same source run's**
+The initial allowlist failed in run 46601068769: SFO/icon are outer metadata,
+not inner files; upstream also includes two small OpenOrbis sample modules.
+The corrected allowlist is EBOOT, version.txt, builder-added keystone and exactly
+libc.prx/libSceFios2.prx, requiring byte equality with pinned public OpenOrbis
+samples and fixed hashes. Revalidation pending. Source/license details are in
+UPSTREAM-FIXES.md. No arbitrary console modules are accepted.
+EBOOT must match `f4759880...09330e`, from the **same source run's**
 conversion manifest, not a different target or rebuild. A package-script second
 conversion may differ; such a mismatch must be investigated rather than accepted.
 This adds no signature-authenticity, firmware-export, installation or runtime proof.

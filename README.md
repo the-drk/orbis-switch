@@ -193,6 +193,11 @@ listed separately so a source edit is not mistaken for a working feature.
 
 ### Implemented, awaiting validation
 
+- Homebrew crash candidate fix: initialize the channel pointer, matching Eden4's
+  existing fix, so the no-channel safety check works reliably. Hosted real-header
+  regression test pending. It is not yet a verified PS4 crash fix; changed source
+  intentionally cannot reuse the old executable cache as a corrected build.
+
 - Crash investigation: a no-build comparison will check original public package
   code against cached build symbols. Only byte-matching code may support naming
   an old-build function; new addresses alone are insufficient. No crash fix claimed.

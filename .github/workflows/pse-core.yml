@@ -49,6 +49,8 @@ jobs:
           git clone "$PSE_REPO" "$RUNNER_TEMP/pse"
           git -C "$RUNNER_TEMP/pse" checkout --detach "$PSE_REV"
           git -C "$RUNNER_TEMP/pse" submodule update --init --depth 1
+          git -C "$RUNNER_TEMP/pse/eden" apply --check "$GITHUB_WORKSPACE/patches/pse/0001-initialize-channel-state.patch"
+          git -C "$RUNNER_TEMP/pse/eden" apply "$GITHUB_WORKSPACE/patches/pse/0001-initialize-channel-state.patch"
           # DolphinPS4 tracks all its scripts and compiler wrappers as mode 100644 (no executable files at all)
           # and ps4-switch-emu runs them directly: works on the author's machine, exit 126 on a Linux runner.
           chmod +x "$RUNNER_TEMP"/pse/scripts/*.sh "$RUNNER_TEMP"/pse/docker/*.sh \
@@ -58,6 +60,7 @@ jobs:
           {
             echo "ps4-switch-emu $(git -C "$RUNNER_TEMP/pse" rev-parse HEAD)"
             git -C "$RUNNER_TEMP/pse" submodule status
+            sha256sum patches/pse/*.patch
           } > ci-results/pse-sources-manifest.txt
           cat ci-results/pse-sources-manifest.txt
       - name: Identify exact public output inputs
@@ -68,7 +71,7 @@ jobs:
           # Fixed source/submodule commits cover their Dockerfile, scripts and patches.
           # A cache hit is a preserved environment snapshot, not a newly resolved toolchain.
           key=$(printf '%s\n' "$PSE_REV" "$(git -C "$RUNNER_TEMP/pse" submodule status)" \
-            "${{ hashFiles('scripts/pse-convert-check.sh', 'scripts/pse-output-cache.py', '.github/workflows/pse-core.yml') }}" | sha256sum | cut -d' ' -f1)
+            "${{ hashFiles('scripts/pse-convert-check.sh', 'scripts/pse-output-cache.py', 'patches/pse/*.patch', '.github/workflows/pse-core.yml') }}" | sha256sum | cut -d' ' -f1)
           echo "key=pse-public-output-v1-${RUNNER_OS}-${RUNNER_ARCH}-$key" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@v4
         id: outputs

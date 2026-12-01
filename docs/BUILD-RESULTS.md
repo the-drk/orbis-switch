@@ -1,5 +1,19 @@
 # Hosted validation results
 
+## Second-target cache reuse — run 46699860320: PASS
+
+Cache-only run completed in 2m32s, restored and verified original output hashes,
+skipped toolchain/Mesa/emulator builds and conversion, then passed import checks.
+No package or console execution. This validates reuse, not a homebrew crash fix.
+
+## Public code/symbol equivalence — run 46700463368 (c96475c): PASS
+
+In 46s, restored verified cache and independently checked the fixed original public
+package, then compared executable functions. Entire code segment differs, but the
+complete buffer-cache TickFrame function byte-matches at the same location. This
+supports local identification of the failing function without uploading any raw
+runtime logs. It does not prove every source/debug line maps or establish a fix.
+
 ## Second-target cache population — run 46694549465 (40f4513): PASS
 
 - Explicitly approved one-time build completed in 25m37s with `cache_only=false`,

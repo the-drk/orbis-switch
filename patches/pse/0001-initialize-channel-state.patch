@@ -1,0 +1,16 @@
+From: Orbis Switch independent fork
+Subject: Initialize channel cache pointer before any channel exists
+
+Equivalent one-line initialization exists in Eden4 fab246cb and the PS5
+Encore r23 header at a1001033. This is ordinary C++ initialization, with no
+PS5 SDK/ABI dependency. Preserve original source notices and policy files.
+
+diff --git a/src/video_core/control/channel_state_cache.h b/src/video_core/control/channel_state_cache.h
+--- a/src/video_core/control/channel_state_cache.h
++++ b/src/video_core/control/channel_state_cache.h
+@@ -86,4 +86,4 @@
+-    P* channel_state;
++    P* channel_state = nullptr;
+     size_t current_channel_id{UNSET_CHANNEL};
+     size_t current_address_space{};
+     Tegra::Engines::Maxwell3D* maxwell3d{};

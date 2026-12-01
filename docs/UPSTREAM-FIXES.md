@@ -1,5 +1,29 @@
 # Upstream comparisons
 
+## Homebrew fault: uninitialized channel pointer
+
+- Public-code equivalence run 46700463368 matched the entire original candidate
+  `BufferCache<Vulkan::BufferCacheParams>::TickFrame()` function to cached symbol
+  boundaries, despite differing whole-file hashes. Local-only correlation places
+  the invalid read in its channel-dependent statistics. No runtime logs or selected
+  crash addresses were sent to CI; it compared all public executable functions.
+- Pinned ps4-switch-emu core `68e15e05` has `P* channel_state;` without initialization.
+  `TickFrame` already checks for null for homebrew that creates no channels. The
+  constructor does not set this inherited pointer; a garbage value bypasses the
+  guard. Initialize it, rather than adding arbitrary pointer-range checks.
+- Eden4 `fab246cb`, eden/src/video_core/control/channel_state_cache.h, already
+  uses `P* channel_state = nullptr;`. Encore `a1001033`, headless/r23_channel_state_cache_ps5.h,
+  applies the same change and identifies upstream Eden #4406. This is portable
+  C++ initialization, not a PS5 ABI/SDK change. No PS5 runtime code imported.
+- nx-on-orbis `11b2c656` and Orbis-EDEN `f004df1c` patch 0004 cover missing homebrew
+  control metadata, shutdown order, program ID and fibers, not this pointer.
+  ProsperoEden `b9198473` is their cited source for those fixes; none establishes
+  initialization in this pinned second-target core. Texture/color changes are
+  unrelated to the demonstrated pointer defect.
+- Fix is scoped to this independent fork; preserve GPL notices and component
+  policy files. No submission to upstream is authorized. Hosted header regression
+  pending; full PS4 build and actual homebrew outcome still unvalidated.
+
 ## Inner payload allowlist failure (46601068769)
 
 - DolphinPS4 `ff03f381e8e66cc0ee6105fb63d9a9726f1e85a5`, scripts/make-pkg.sh,

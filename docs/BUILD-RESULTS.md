@@ -278,3 +278,25 @@ prove current clean-build reproducibility or correctness on our console.
   its converted OELF with an SCE-aware decoder, so the two numbers are not directly comparable.
 - Not established: whether those two extra libraries and the symbols resolve on any console firmware, the converted
   OELF/SELF, an EBOOT, a package, or any run on a console.
+
+## ps4-switch-emu core: OELF/EBOOT conversion check on `claude/run-pse-core` (0557fcd; run ID not recorded): PASS
+
+- `create-fself` (OpenOrbis create-fself f2da622, 2025-04-27, built from source in the container) exit 0, with the
+  same PAID/authinfo values as ps4-switch-emu's `package-eden.sh`.
+- `eden-cli.oelf`: 78,568,256 bytes, SHA-256 `2a8ba63373ba343905ce66bfd124a73cbf4ec93c4d20ee53f68e4d608ff6b324`.
+  `eboot.bin`: 60,381,968 bytes, SHA-256 `eefcde2895f9fc51a3f6cc99b02714fb04ff7814879d3964f801939842ce7c5c`,
+  SELF magic `4f153d1d` OK.
+- ps4-switch-emu's `check-oelf.cmake`: segments OK (exactly one read-write PT_LOAD).
+- OELF header: OS/ABI FreeBSD, type `0xfe10`, 10 program headers (including INTERP `/libexec/ld-elf.so.1`, DYNAMIC, TLS
+  and three vendor-specific types 0x61000000, 0x61000001, 0x61000010), 5,519 section headers kept.
+- llvm-readelf warned that SHT_DYNAMIC and PT_DYNAMIC disagree, and printed garbled NEEDED names (`sysconf`,
+  `d_attr_init`, `_self`, ...). Same effect as recorded for the main target above: the names live in the SCE string
+  table, not the standard one. Two fragments (`KernelIsNeoMode`, `ernelHasNeoMode`) look like truncated
+  `sceKernelIsNeoMode`/`sceKernelHasNeoMode`, which would mean the build references PS4 Pro (NEO) mode queries;
+  inferred from fragments only, not decoded.
+- The 242 "undefined dynamic symbols" figure is the same as for the intermediate ELF (from section headers), so it is
+  not an independent result.
+- Third build of identical pinned sources: `eden-cli` SHA-256 `07b8dd0a77b6310d4dbd6777c7f3d72466524e8f3e10f227f5a2428626c466ac`
+  (earlier `7cde70d8...`, `d6669001...`), same size 76,793,504 bytes as the second. Still not reproducible.
+- The text manifest was ~938 KB because one section-to-segment line was ~930 KB; the script now trims long lines.
+- Not established: SCE import resolution, firmware compatibility, SFO/icon/PKG, any console load.

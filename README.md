@@ -145,15 +145,22 @@ listed separately so a source edit is not mistaken for a working feature.
   11 PS4-named library dependencies (the main target's 9, plus `libSceLibcInternal`
   and `libSceRandom`), 242 undefined dynamic symbols. This is static inspection of an
   intermediate ELF, not import resolution, a SELF/EBOOT or a console result.
+- **Converted the second target's ELF to an OELF and EBOOT on hosted CI.** The
+  `create-fself` conversion succeeded (OELF 78,568,256 bytes; EBOOT 60,381,968 bytes with the
+  expected Orbis SELF magic), and ps4-switch-emu's own check found exactly one read-write
+  load segment, the condition whose violation makes a console refuse an app. No package was
+  made and nothing but text was uploaded. Standard `llvm-readelf` could not decode the
+  Sony-specific dynamic tags (garbled library names), so no import list came from this
+  step. This is a file-format check, not a console load. Run ID not recorded; run of
+  commit `0557fcd` on `claude/run-pse-core`.
 
 ### Implemented, awaiting validation
 
-- Added an OELF/EBOOT **conversion check** to the second target
-  (`scripts/pse-convert-check.sh`). It runs ps4-switch-emu's own `create-fself` call and
-  its segment check on the built ELF, then lists the converted file's headers and
-  imports as text. No package is made and nothing is uploaded except text. The script
-  was tested locally against a stub converter (pass and fail paths); it has not run in
-  the real container. See [second-target notes](docs/PSE-CORE-TARGET.md).
+- Added a **SCE-aware import decode** of the second target's converted OELF, using
+  `scripts/inspect-orbis-imports.py` (now accepting optional file paths; defaults for the
+  main target unchanged). It prints library names and imports as text and compares the
+  imports with the original ELF's undefined symbols. Not yet run in CI; it may report a
+  mismatch if the two bases name their imports differently, which would itself be informative.
 - Changed this fork's user-data root to `/data/orbis-switch` without automatic
   migration or modification of upstream `/data/edenps4`. Fresh build pending.
 - Added hosted PkgTool candidate creation from the explicit staging descriptor.

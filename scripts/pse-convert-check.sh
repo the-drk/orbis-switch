@@ -64,7 +64,7 @@ if [ -n "$RE" ] && [ -s "$WORK/eden-cli.oelf" ]; then
   echo "== converted OELF: $RE"
   "$RE" -h -W "$WORK/eden-cli.oelf" | head -20
   echo "-- program headers"
-  "$RE" -l -W "$WORK/eden-cli.oelf"
+  "$RE" -l -W "$WORK/eden-cli.oelf" 2>&1 | cut -c1-300   # the section-to-segment lines can be ~900 KB
   echo "-- dynamic section (NEEDED)"
   "$RE" -d -W "$WORK/eden-cli.oelf" | grep -i NEEDED || echo "(none shown; Orbis OELFs may use SCE-specific tags)"
   echo "-- undefined dynamic symbols: $("$RE" --dyn-syms -W "$WORK/eden-cli.oelf" 2>/dev/null | awk '$7=="UND"' | wc -l)"

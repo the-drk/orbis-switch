@@ -1,0 +1,42 @@
+From: Orbis Switch independent fork
+Subject: Report allocation failures independently of unrelated heap errors
+
+Diagnostic candidate for ps4-switch-emu-core at
+68e15e05f5c3bc19d20bd09fb2f32ce4fecc2e9c. Not enabled in the build workflow.
+Keep allocation policy and heap sizes unchanged. Counters are approximate live
+usable bytes, not largest-free-block measurements. Avoid the existing unbounded
+stack scan on this failure path. Preserve upstream runtime attribution/licenses.
+
+diff --git a/externals/ps4sup/dps4/ps4_runtime.cpp b/externals/ps4sup/dps4/ps4_runtime.cpp
+--- a/externals/ps4sup/dps4/ps4_runtime.cpp
++++ b/externals/ps4sup/dps4/ps4_runtime.cpp
+@@ -370,6 +370,27 @@
++extern std::atomic<long long> g_main_used, g_overflow_used;
++std::atomic<unsigned> g_allocationFailures{0};
++__attribute__((tls_model("initial-exec"))) thread_local bool t_reportingFailure = false;
++
+ void reportFailure(const char* what, size_t size) {
+-    if (g_errors++ < 8) {
++    if (t_reportingFailure)
++        return;
++    t_reportingFailure = true;
++    if (g_allocationFailures.fetch_add(1, std::memory_order_relaxed) < 8) {
++        // Snapshot existing counters only: never create a heap or take its lock here.
++        const long long main_used = g_main_used.load(std::memory_order_relaxed);
++        const long long overflow_used = g_overflow_used.load(std::memory_order_relaxed);
++        const mspace overflow = __atomic_load_n(&g_overflow, __ATOMIC_ACQUIRE);
++        const size_t overflow_size = overflow ? g_overflowSize : 0;
++        size_t flexible = 0;
++        const int32_t query = sceKernelAvailableFlexibleMemorySize(&flexible);
+         heapLog("[dolphin] heap: %s(%zu) failed, caller elf 0x%llx\n", what, size, elf(t_caller));
+-        logStack();
++        heapLog("[dolphin] heap: approximate main usable %lld / %zu bytes; "
++                "overflow usable %lld / %zu bytes\n",
++                main_used, g_heapSize, overflow_used, overflow_size);
++        heapLog("[dolphin] heap: regular flexible available %zu bytes, query 0x%x; "
++                "overflow attempted %d\n",
++                flexible, static_cast<unsigned>(query),
++                static_cast<int>(__atomic_load_n(&g_overflowTried, __ATOMIC_ACQUIRE)));
+     }
++    t_reportingFailure = false;
+ }

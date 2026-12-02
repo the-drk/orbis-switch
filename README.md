@@ -48,7 +48,20 @@ These are **not yet a tested combination of all four emulators**. Experimental
 patches will not be enabled just because they appear faster or compile.
 See [integration details](docs/INTEGRATION.md) and [source revisions](docs/SOURCES.json).
 
+## Pending validation
+
+- BOTW allocation diagnostic patch: not enabled in builds; compilation,
+  failure-path validation and console testing remain outstanding. See the
+  [allocator review](docs/BOTW-ALLOCATION-REVIEW.md). No heap-size change or fix
+  has been established.
+
 ## Progress log
+
+- **BOTW allocator review: diagnostic candidate prepared, runtime validation pending.**
+  Confirmed the core builds its own allocator copy and compared related PS4/PS5
+  memory changes. The [review](docs/BOTW-ALLOCATION-REVIEW.md) explains why heap
+  enlargement is premature. A disabled diagnostic patch passes exact-source
+  application/whitespace checks only; it is not a crash fix or console success.
 
 - **Recovered the exact BOTW-tested build's symbols without rebuilding.**
   Hash verification passed in [run 46950155603](https://github.com/the-drk/orbis-switch/actions/runs/46950155603).

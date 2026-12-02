@@ -1,0 +1,22 @@
+name: Check allocation failure reporter (host only)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  allocation-report:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Fetch exact pinned public runtime
+        run: |
+          mkdir -p source/externals/ps4sup/dps4
+          git init source
+          curl --fail --location https://raw.githubusercontent.com/ps4-switch-emu/ps4-switch-emu-core/68e15e05f5c3bc19d20bd09fb2f32ce4fecc2e9c/externals/ps4sup/dps4/ps4_runtime.cpp -o source/externals/ps4sup/dps4/ps4_runtime.cpp
+      - name: Apply diagnostic patch with exact context check
+        run: |
+          git -C source apply --check "$GITHUB_WORKSPACE/patches/pse/0003-allocation-failure-diagnostics.patch"
+          git -C source apply "$GITHUB_WORKSPACE/patches/pse/0003-allocation-failure-diagnostics.patch"
+      - name: Compile and exercise actual reporter with host sanitizers
+        run: python3 scripts/test-pse-allocation-report.py source/externals/ps4sup/dps4/ps4_runtime.cpp

@@ -1,0 +1,29 @@
+name: Recover tested public PSE symbols (no build)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  symbols:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache/restore@v4
+        with:
+          path: .pse-output-cache
+          key: pse-public-output-v1-Linux-X64-04c898a3e1c3d680750eb27c78728873a011eac74da1f160848729e9acce84dc
+          fail-on-cache-miss: true
+      - name: Verify exact tested build and all output hashes
+        run: |
+          python3 scripts/pse-output-cache.py restore .pse-output-cache outputs ci-results "$GITHUB_SHA"
+          echo '0cdc16e9f4a50185b7ea6310f4400058bd176cf28975d67dc9fb1399ea099bc2  outputs/eden-cli' | sha256sum -c -
+          echo 'f9cea4eb0a7b3f916910eaaadb8e816a9a3f36f645f9a53f6b015d95b96fb990  outputs/eboot.bin' | sha256sum -c -
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tested-pse-symbols-46742587839
+          path: |
+            outputs/eden-cli
+            ci-results/pse-cache-manifest.txt
+          retention-days: 7
+          if-no-files-found: error

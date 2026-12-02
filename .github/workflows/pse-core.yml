@@ -24,6 +24,10 @@ on:
         description: Explicitly bypass cache (also disable cache_only to build)
         type: boolean
         default: false
+      allocation_diagnostics:
+        description: Enable the host-tested allocation failure reporter (not a crash fix)
+        type: boolean
+        default: false
 permissions:
   contents: read
 env:
@@ -51,6 +55,10 @@ jobs:
           git -C "$RUNNER_TEMP/pse" submodule update --init --depth 1
           git -C "$RUNNER_TEMP/pse/eden" apply --check "$GITHUB_WORKSPACE/patches/pse/0001-initialize-channel-state.patch"
           git -C "$RUNNER_TEMP/pse/eden" apply "$GITHUB_WORKSPACE/patches/pse/0001-initialize-channel-state.patch"
+          if [[ '${{ inputs.allocation_diagnostics }}' == true ]]; then
+            git -C "$RUNNER_TEMP/pse/eden" apply --check "$GITHUB_WORKSPACE/patches/pse/0003-allocation-failure-diagnostics.patch"
+            git -C "$RUNNER_TEMP/pse/eden" apply "$GITHUB_WORKSPACE/patches/pse/0003-allocation-failure-diagnostics.patch"
+          fi
           # DolphinPS4 tracks all its scripts and compiler wrappers as mode 100644 (no executable files at all)
           # and ps4-switch-emu runs them directly: works on the author's machine, exit 126 on a Linux runner.
           chmod +x "$RUNNER_TEMP"/pse/scripts/*.sh "$RUNNER_TEMP"/pse/docker/*.sh \
@@ -60,7 +68,11 @@ jobs:
           {
             echo "ps4-switch-emu $(git -C "$RUNNER_TEMP/pse" rev-parse HEAD)"
             git -C "$RUNNER_TEMP/pse" submodule status
-            sha256sum patches/pse/*.patch
+            sha256sum patches/pse/0001-initialize-channel-state.patch
+            echo 'allocation_diagnostics=${{ inputs.allocation_diagnostics }}'
+            if [[ '${{ inputs.allocation_diagnostics }}' == true ]]; then
+              sha256sum patches/pse/0003-allocation-failure-diagnostics.patch
+            fi
           } > ci-results/pse-sources-manifest.txt
           cat ci-results/pse-sources-manifest.txt
       - name: Identify exact public output inputs
@@ -70,7 +82,7 @@ jobs:
           set -euo pipefail
           # Fixed source/submodule commits cover their Dockerfile, scripts and patches.
           # A cache hit is a preserved environment snapshot, not a newly resolved toolchain.
-          key=$(printf '%s\n' "$PSE_REV" "$(git -C "$RUNNER_TEMP/pse" submodule status)" \
+          key=$(printf '%s\n' "$PSE_REV" "allocation_diagnostics=${{ inputs.allocation_diagnostics }}" "$(git -C "$RUNNER_TEMP/pse" submodule status)" \
             "${{ hashFiles('scripts/pse-convert-check.sh', 'scripts/pse-output-cache.py', 'patches/pse/*.patch', '.github/workflows/pse-core.yml') }}" | sha256sum | cut -d' ' -f1)
           echo "key=pse-public-output-v1-${RUNNER_OS}-${RUNNER_ARCH}-$key" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@v4

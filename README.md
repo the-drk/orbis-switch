@@ -50,6 +50,12 @@ See [integration details](docs/INTEGRATION.md) and [source revisions](docs/SOURC
 
 ## Pending validation
 
+- Hosted full-runtime build of the allocation diagnostic: workflow now has an
+  explicit opt-in input, default off, with separate cache identity and applied
+  patch provenance. This build uses main's baseline JIT cache sizes, not the
+  experimental larger-cache package tested with BOTW. Compilation/conversion
+  results are pending; no console package or logging success is claimed.
+
 - BOTW allocation diagnostic patch: isolated host compilation/failure-path tests
   passed; not enabled in emulator builds. Full runtime compilation, PS4 log-sink
   validation and console testing remain outstanding. See the

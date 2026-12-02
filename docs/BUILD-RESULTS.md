@@ -1,5 +1,32 @@
 # Hosted validation results
 
+## Tested-symbol recovery — run 46949674145: FAIL (cache scope)
+
+No build or console execution. The exact cache for tested package run
+46742587839 exists on `jit-cache-64mib`, but a recovery dispatched on `main`
+cannot restore a sibling branch's cache. Recovery was dispatched from the cache's
+own branch as run 46950155603; recovery passed. This is a workflow scope issue,
+not a compiler/runtime failure; no emulator workaround or upstream fix applies.
+
+## Exact tested symbols recovered — run 46950155603: PASS
+
+Restored the branch-scoped cache without rebuilding or executing the emulator.
+Locally downloaded ELF SHA-256 is
+`0cdc16e9f4a50185b7ea6310f4400058bd176cf28975d67dc9fb1399ea099bc2`,
+matching tested run 46742587839's original provenance. Local static symbol
+inspection places several candidate stack values in Dynarmic block/terminal
+emission and Xbyak jump-label handling. These are stack-scan candidates, not
+a verified unwind or proof of which allocation failed. Heap exhaustion,
+fragmentation, allocation size and the larger-cache patch's contribution remain
+unresolved. No runtime change or new console test.
+
+## Owner-reported BOTW outcome — tested run 46742587839
+
+Owner reports reaching the menu/cutscene, then an unhandled allocation exception
+on a CPU emulation thread. This package includes the experimental larger JIT
+caches for cores 1 and 2. Allocation cause remains unverified; matching symbols
+are being recovered before choosing changes. Raw console logs remain private.
+
 ## Corrected candidate independent inspection — run 46711967368 (c43f129): PASS
 
 Reused corrected PKG without rebuilding. Metadata checks and exact five-file

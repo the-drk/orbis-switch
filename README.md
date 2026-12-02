@@ -50,6 +50,12 @@ See [integration details](docs/INTEGRATION.md) and [source revisions](docs/SOURC
 
 ## Progress log
 
+- **Recovered the exact BOTW-tested build's symbols without rebuilding.**
+  Hash verification passed in [run 46950155603](https://github.com/the-drk/orbis-switch/actions/runs/46950155603).
+  The owner reports menu/cutscene progress followed by an allocation crash;
+  initial static analysis points toward CPU translation, not a confirmed GPU
+  fault. Root cause and a fix remain unverified; no game-playability claim.
+
 We update this section after each verified success. Changes awaiting tests are
 listed separately so a source edit is not mistaken for a working feature.
 

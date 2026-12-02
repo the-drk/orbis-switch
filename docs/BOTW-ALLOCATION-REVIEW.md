@@ -67,5 +67,15 @@ Patch application was checked against the exact downloaded source using
 hunk count was corrected before that successful check. These are static checks,
 not compilation or evidence the logging path works on PS4. The diagnostic patch
 is **not enabled in any build workflow**. No local build, probe, console run or
-new hosted run was launched. Runtime formatting/log sinks and failure injection
-still need validation before a console diagnostic package is offered.
+new hosted run was launched during that initial static review.
+
+Subsequent authorized hosted validation
+[46982951563](https://github.com/the-drk/orbis-switch/actions/runs/46982951563)
+passed: `scripts/test-pse-allocation-report.py` extracts and compiles the actual
+patched function with host AddressSanitizer/UndefinedBehaviorSanitizer. The fixture
+simulates memory queries and fixed-buffer logging, including recursive logging,
+prior unrelated errors, reporting limits, overflow publication, query failure and
+zero/maximum request sizes. This is isolated failure injection, not full allocator
+or PS4 log-sink validation. No local build/probe or console run occurred. Full PS4
+runtime compilation and log-sink behavior still need validation before a console
+diagnostic package is offered; the patch remains disabled in emulator workflows.

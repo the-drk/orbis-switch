@@ -50,12 +50,20 @@ See [integration details](docs/INTEGRATION.md) and [source revisions](docs/SOURC
 
 ## Pending validation
 
-- BOTW allocation diagnostic patch: not enabled in builds; compilation,
-  failure-path validation and console testing remain outstanding. See the
+- BOTW allocation diagnostic patch: isolated host compilation/failure-path tests
+  passed; not enabled in emulator builds. Full runtime compilation, PS4 log-sink
+  validation and console testing remain outstanding. See the
   [allocator review](docs/BOTW-ALLOCATION-REVIEW.md). No heap-size change or fix
   has been established.
 
 ## Progress log
+
+- **Allocation-failure reporter passed isolated host tests.**
+  [Run 46982951563](https://github.com/the-drk/orbis-switch/actions/runs/46982951563)
+  compiled the actual patched function and checked recursion, reporting limits,
+  counter fields and failed memory queries with memory-safety checks. This does
+  not validate the full PS4 runtime or fix the BOTW crash; package builds remain
+  unchanged.
 
 - **BOTW allocator review: diagnostic candidate prepared, runtime validation pending.**
   Confirmed the core builds its own allocator copy and compared related PS4/PS5

@@ -1,5 +1,17 @@
 # Hosted validation results
 
+## Isolated allocation-failure reporter — run 46982951563 (c1114e7): PASS
+
+- Exact pinned public runtime fetched; diagnostic patch context/application passed.
+- Actual patched reporter compiled in a host fixture with AddressSanitizer and
+  UndefinedBehaviorSanitizer (memory/undefined-operation checks).
+- Simulated failures verified independent reporting despite prior unrelated errors,
+  recursive-log suppression, eight-report limit, main/overflow fields, unpublished
+  overflow size handling, failed flexible-memory query and zero/maximum requests.
+- Job completed in 23 seconds. No game files or private logs used. No full runtime
+  build, PS4 logging validation, package or console test. Diagnostic remains disabled
+  in emulator builds; no BOTW fix established.
+
 ## Tested-symbol recovery — run 46949674145: FAIL (cache scope)
 
 No build or console execution. The exact cache for tested package run

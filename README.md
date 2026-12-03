@@ -50,10 +50,11 @@ See [integration details](docs/INTEGRATION.md) and [source revisions](docs/SOURC
 
 ## Pending validation
 
-- Diagnostic-only package preparation is running in
+- Diagnostic-only package preparation passed in
   [47055890704](https://github.com/the-drk/orbis-switch/actions/runs/47055890704),
-  reusing the verified diagnostic build with no recompilation. Packaging and
-  console results remain unverified; this is not a BOTW crash-fix claim.
+  reusing the verified diagnostic build with no recompilation. Package metadata
+  and inner-payload checks passed; console results remain unverified. This is
+  not a BOTW crash-fix claim.
 
 - Hosted full-runtime build of the allocation diagnostic: workflow now has an
   explicit opt-in input, default off, with separate cache identity and applied
@@ -69,6 +70,12 @@ See [integration details](docs/INTEGRATION.md) and [source revisions](docs/SOURC
   has been established.
 
 ## Progress log
+
+- **Diagnostic package built and independently inspected.**
+  [Run 47055890704](https://github.com/the-drk/orbis-switch/actions/runs/47055890704)
+  reused verified outputs; package metadata, exact payload and matching EBOOT
+  checks passed. This prepares allocation-failure evidence collection, not a
+  confirmed crash fix. Console execution remains untested.
 
 - **PS4-target allocation diagnostic build passed.**
   [Run 46983432280](https://github.com/the-drk/orbis-switch/actions/runs/46983432280)

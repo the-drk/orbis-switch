@@ -1,12 +1,14 @@
 # Hosted validation results
 
-## Allocation diagnostic full-runtime build — run 46983432280 (18bcd8f): PENDING
+## Allocation diagnostic full-runtime build — run 46983432280 (18bcd8f): PASS
 
 Explicitly enabled `allocation_diagnostics=true`, `cache_only=false`,
-`package=false`, four compile jobs. Monitored through completion. Uses main's
+`package=false`, four compile jobs. The local watcher lost its network connection;
+subsequent GitHub status verification confirmed completion with `success`. Uses main's
 baseline JIT caches, not the larger-cache BOTW-tested branch. Intended gates:
 PS4 toolchain compilation/link, OELF/EBOOT conversion and static import checks.
-No installable package requested; no console/log-sink validation inferred.
+The workflow completed successfully. No installable package requested; no
+console/log-sink validation inferred.
 
 ## Isolated allocation-failure reporter — run 46982951563 (c1114e7): PASS
 

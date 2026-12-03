@@ -54,7 +54,8 @@ See [integration details](docs/INTEGRATION.md) and [source revisions](docs/SOURC
   explicit opt-in input, default off, with separate cache identity and applied
   patch provenance. This build uses main's baseline JIT cache sizes, not the
   experimental larger-cache package tested with BOTW. Compilation/conversion
-  results are pending; no console package or logging success is claimed.
+  passed in [run 46983432280](https://github.com/the-drk/orbis-switch/actions/runs/46983432280);
+  no console package or logging success is claimed.
 
 - BOTW allocation diagnostic patch: isolated host compilation/failure-path tests
   passed; not enabled in emulator builds. Full runtime compilation, PS4 log-sink
@@ -63,6 +64,11 @@ See [integration details](docs/INTEGRATION.md) and [source revisions](docs/SOURC
   has been established.
 
 ## Progress log
+
+- **PS4-target allocation diagnostic build passed.**
+  [Run 46983432280](https://github.com/the-drk/orbis-switch/actions/runs/46983432280)
+  completed successfully with diagnostics enabled and packaging disabled. This
+  validates the hosted build/conversion gates, not PS4 logging or a BOTW fix.
 
 - **Allocation-failure reporter passed isolated host tests.**
   [Run 46982951563](https://github.com/the-drk/orbis-switch/actions/runs/46982951563)

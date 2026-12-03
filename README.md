@@ -50,6 +50,11 @@ See [integration details](docs/INTEGRATION.md) and [source revisions](docs/SOURC
 
 ## Pending validation
 
+- Diagnostic-only package preparation is running in
+  [47055890704](https://github.com/the-drk/orbis-switch/actions/runs/47055890704),
+  reusing the verified diagnostic build with no recompilation. Packaging and
+  console results remain unverified; this is not a BOTW crash-fix claim.
+
 - Hosted full-runtime build of the allocation diagnostic: workflow now has an
   explicit opt-in input, default off, with separate cache identity and applied
   patch provenance. This build uses main's baseline JIT cache sizes, not the

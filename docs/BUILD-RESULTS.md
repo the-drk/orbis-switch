@@ -1,5 +1,16 @@
 # Hosted validation results
 
+## Allocation diagnostic packaging — run 47055890704: PENDING
+
+Requested cache-only packaging with `allocation_diagnostics=true`,
+`cache_only=true`, `package=true`. No recompilation is authorized by this run:
+cache miss must stop it. Original runtime provenance from run 46983432280
+confirms the diagnostic patch hash
+`61b4f27ae6efde96f76543f5d91d67388af445662698e92d00cb27a7f7503904`.
+Packaging must reconvert to byte-identical inspected OELF/EBOOT before upload.
+Completion is monitored. This is a diagnostic candidate using baseline JIT
+caches, not an established BOTW fix or like-for-like larger-cache comparison.
+
 ## Allocation diagnostic full-runtime build — run 46983432280 (18bcd8f): PASS
 
 Explicitly enabled `allocation_diagnostics=true`, `cache_only=false`,

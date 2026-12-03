@@ -79,3 +79,31 @@ zero/maximum request sizes. This is isolated failure injection, not full allocat
 or PS4 log-sink validation. No local build/probe or console run occurred. Full PS4
 runtime compilation and log-sink behavior still need validation before a console
 diagnostic package is offered; the patch remains disabled in emulator workflows.
+
+## Subsequent full build and diagnostic package gate
+
+The opt-in `allocation_diagnostics` workflow input defaults off. With it enabled,
+full PS4-target build, link, conversion and import checks passed in run
+46983432280. This supersedes the earlier full-compilation pending state above;
+PS4 log-sink execution remains unverified. Cache-only packaging is requested in
+run 47055890704. No allocation policy change has been made.
+
+If a package passes inspection and the owner chooses to test it on the console:
+
+1. Preserve the previous package and configuration. This candidate uses baseline
+   caches, unlike the earlier larger-cache BOTW package; disclose that difference
+   when interpreting outcomes. Do not combine it with unrelated setting changes.
+2. Repeat the same menu/cutscene sequence and note whether it reaches the same
+   point, crashes earlier/later, or avoids the crash. No outcome is guaranteed.
+3. Keep console files private. Share only relevant diagnostic lines from
+   `/data/switch-emu/logs/boot-trace.log` and the crash report, after reviewing
+   for personal paths or other private content. Never commit/upload raw logs to CI.
+4. Look for `[dolphin] heap:` lines with failed request bytes, caller ELF address,
+   approximate main/overflow usage and regular-flexible query status. Absence of
+   these lines does not prove sufficient memory or a working logger.
+5. Resolve any new crash addresses against this candidate's original cached ELF,
+   not the previous build's symbols. A non-crashing baseline run would still not
+   isolate whether cache sizing caused the original failure.
+
+This is a proposed owner-run procedure, not authorization to execute a console
+test automatically, and not a claim that the crash is fixed.

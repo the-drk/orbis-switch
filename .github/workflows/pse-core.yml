@@ -16,6 +16,10 @@ on:
         description: Also build the installable .pkg (emulator only) and upload it for 1 day
         type: boolean
         default: false
+      pro:
+        description: With package=true, build the EXPERIMENTAL PS4 Pro-flagged PKG instead (CPU 2.13 GHz; also enables Pro GPU mode, reportedly hung the GPU upstream). Separate artifact, untested on console.
+        type: boolean
+        default: false
       cache_only:
         description: Stop on cache miss instead of doing a full build
         type: boolean
@@ -26,6 +30,10 @@ on:
         default: false
       allocation_diagnostics:
         description: Enable the host-tested allocation failure reporter (not a crash fix)
+        type: boolean
+        default: false
+      frame_diagnostics:
+        description: Log the first frame copies into swap images (black-screen diagnostic; behaviour unchanged)
         type: boolean
         default: false
 permissions:
@@ -59,6 +67,10 @@ jobs:
             git -C "$RUNNER_TEMP/pse/eden" apply --check "$GITHUB_WORKSPACE/patches/pse/0003-allocation-failure-diagnostics.patch"
             git -C "$RUNNER_TEMP/pse/eden" apply "$GITHUB_WORKSPACE/patches/pse/0003-allocation-failure-diagnostics.patch"
           fi
+          if [[ '${{ inputs.frame_diagnostics }}' == true ]]; then
+            git -C "$RUNNER_TEMP/pse/eden" apply --check "$GITHUB_WORKSPACE/patches/pse/0004-frame-copy-diagnostics.patch"
+            git -C "$RUNNER_TEMP/pse/eden" apply "$GITHUB_WORKSPACE/patches/pse/0004-frame-copy-diagnostics.patch"
+          fi
           # DolphinPS4 tracks all its scripts and compiler wrappers as mode 100644 (no executable files at all)
           # and ps4-switch-emu runs them directly: works on the author's machine, exit 126 on a Linux runner.
           chmod +x "$RUNNER_TEMP"/pse/scripts/*.sh "$RUNNER_TEMP"/pse/docker/*.sh \
@@ -73,6 +85,10 @@ jobs:
             if [[ '${{ inputs.allocation_diagnostics }}' == true ]]; then
               sha256sum patches/pse/0003-allocation-failure-diagnostics.patch
             fi
+            echo 'frame_diagnostics=${{ inputs.frame_diagnostics }}'
+            if [[ '${{ inputs.frame_diagnostics }}' == true ]]; then
+              sha256sum patches/pse/0004-frame-copy-diagnostics.patch
+            fi
           } > ci-results/pse-sources-manifest.txt
           cat ci-results/pse-sources-manifest.txt
       - name: Identify exact public output inputs
@@ -82,7 +98,7 @@ jobs:
           set -euo pipefail
           # Fixed source/submodule commits cover their Dockerfile, scripts and patches.
           # A cache hit is a preserved environment snapshot, not a newly resolved toolchain.
-          key=$(printf '%s\n' "$PSE_REV" "allocation_diagnostics=${{ inputs.allocation_diagnostics }}" "$(git -C "$RUNNER_TEMP/pse" submodule status)" \
+          key=$(printf '%s\n' "$PSE_REV" "allocation_diagnostics=${{ inputs.allocation_diagnostics }}" "frame_diagnostics=${{ inputs.frame_diagnostics }}" "$(git -C "$RUNNER_TEMP/pse" submodule status)" \
             "${{ hashFiles('scripts/pse-convert-check.sh', 'scripts/pse-output-cache.py', 'patches/pse/*.patch', '.github/workflows/pse-core.yml') }}" | sha256sum | cut -d' ' -f1)
           echo "key=pse-public-output-v1-${RUNNER_OS}-${RUNNER_ARCH}-$key" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@v4
@@ -189,6 +205,8 @@ jobs:
       - name: Build the installable .pkg with upstream's package script (emulator only)
         if: ${{ inputs.package == true }}
         shell: bash
+        env:
+          PRO_FLAG: ${{ inputs.pro == true && '1' || '0' }}
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/pse"
@@ -200,12 +218,14 @@ jobs:
           rm -rf out
           # Same call as ps4-switch-emu's README/packaging flow: a "00.xx" test version, base-PS4 identity (no PRO=1).
           set +e
-          docker/run.sh scripts/package-eden.sh 00.01 > "$GITHUB_WORKSPACE/ci-results/pse-pkg-build-log.txt" 2>&1
+          # PRO=1 (input `pro`) makes upstream's script write a Pro-flagged PKG to out/experimental/*-PRO.pkg.
+          docker/run.sh env PRO="$PRO_FLAG" scripts/package-eden.sh 00.01 > "$GITHUB_WORKSPACE/ci-results/pse-pkg-build-log.txt" 2>&1
           rc=$?
           set -e
           tail -n 40 "$GITHUB_WORKSPACE/ci-results/pse-pkg-build-log.txt"
           # A successful wrapper exit alone is not proof that it produced a PKG.
           expected='out/IV0000-SWEM00001_00-SWITCHEMU0000000.pkg'
+          if [[ "$PRO_FLAG" == 1 ]]; then expected='out/experimental/IV0000-SWEM00001_00-SWITCHEMU0000000-PRO.pkg'; fi
           if [[ "$rc" == 0 ]]; then
             # Packaging resolves floating converter inputs again. Never publish a
             # package unless its converted outputs match the inspected snapshot.
@@ -218,7 +238,7 @@ jobs:
           {
             echo "scope=package build for a console test; not a console result"
             echo "package_script_exit=$rc"
-            for f in out/*.pkg; do
+            for f in out/*.pkg out/experimental/*.pkg; do
               [ -f "$f" ] || continue
               echo "$(basename "$f") size=$(stat -c %s "$f") sha256=$(sha256sum "$f" | cut -d' ' -f1) first8=$(od -An -tx1 -N8 "$f" | tr -d ' \n')"
             done
@@ -237,7 +257,7 @@ jobs:
         if: ${{ inputs.package == true && success() }}
         uses: actions/upload-artifact@v4
         with:
-          name: pse-core-pkg
-          path: ${{ runner.temp }}/pse/out/IV0000-SWEM00001_00-SWITCHEMU0000000.pkg
+          name: ${{ inputs.pro == true && 'pse-core-pkg-pro-experimental' || 'pse-core-pkg' }}
+          path: ${{ runner.temp }}/pse/${{ inputs.pro == true && 'out/experimental/IV0000-SWEM00001_00-SWITCHEMU0000000-PRO.pkg' || 'out/IV0000-SWEM00001_00-SWITCHEMU0000000.pkg' }}
           retention-days: 1
           if-no-files-found: error

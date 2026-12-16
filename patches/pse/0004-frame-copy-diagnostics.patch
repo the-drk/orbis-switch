@@ -1,0 +1,36 @@
+From: Orbis Switch independent fork
+Subject: Log what the PS4 frame copy writes into each swap image (diagnostic)
+
+Diagnostic only, for ps4-switch-emu-core at 68e15e05f5c3bc19d20bd09fb2f32ce4fecc2e9c.
+Logs the first eight frame copies (source and swap-image sizes, image index, blit path).
+Behaviour is unchanged. Enabled only by the frame_diagnostics workflow input.
+
+diff --git a/src/video_core/renderer_vulkan/vk_present_manager.cpp b/src/video_core/renderer_vulkan/vk_present_manager.cpp
+index 06ab8ad..67ad0a7 100644
+--- a/src/video_core/renderer_vulkan/vk_present_manager.cpp
++++ b/src/video_core/renderer_vulkan/vk_present_manager.cpp
+@@ -4,6 +4,7 @@
+ // SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
+ // SPDX-License-Identifier: GPL-2.0-or-later
+ 
++#include "common/logging/log.h"
+ #include "common/settings.h"
+ #include "common/thread.h"
+ #include "core/frontend/emu_window.h"
+@@ -639,6 +640,16 @@ void PresentManager::CopyToSwapchainImpl(Frame* frame) {
+                          MakeImageCopy(frame->width, frame->height, extent.width, extent.height));
+     }
+ #ifdef __OPENORBIS__
++    {
++        // Diagnostic (frame_diagnostics): first copies only, to see what is copied into each swap image.
++        static u32 s_copies = 0;
++        if (s_copies < 8) {
++            LOG_INFO(Render_Vulkan, "PS4 frame copy {}: src {}x{} -> swap {}x{} image {} blit {}",
++                     s_copies, frame->width, frame->height, extent.width, extent.height,
++                     swapchain.GetImageIndex(), blit_supported);
++            s_copies++;
++        }
++    }
+     RecordPS4Overlay(memory_allocator, cmdbuf, image, extent, swapchain.GetImageIndex());
+ #endif
+ 

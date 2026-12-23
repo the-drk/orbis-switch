@@ -146,7 +146,8 @@ Result IStorage::GetSize(Out<u64> out_size) {"""),
 ])
 
 edit("file_cpp", [
-    ("file includes", "#include \"core/file_sys/errors.h\"\n", """#include <vector>
+    ("file includes", "#include \"core/file_sys/errors.h\"\n", """#include <algorithm>
+#include <vector>
 
 #include \"common/overflow.h\"
 #include \"core/file_sys/errors.h\"

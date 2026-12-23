@@ -51,7 +51,7 @@ See [integration details](docs/INTEGRATION.md), [Omni-Station notes](docs/OMNI-S
 
 ## TOTK performance work
 
-See [TOTK PS4 Pro optimisation review](docs/TOTK-PS4-PRO-OPTIMIZATION-REVIEW.md) for the public-source audit, compatibility findings, benchmark protocol and port priorities. The initial bounded-filesystem-read prototype was withdrawn after a compatibility review found it used the wrong IPC handler model for the pinned Eden CMIF service layer. No TOTK-specific runtime patch is currently enabled. ASTC chunked decoding and game-version-specific FPS++ patches remain unported.
+See [TOTK PS4 Pro optimisation review](docs/TOTK-PS4-PRO-OPTIMIZATION-REVIEW.md) for the public-source audit, compatibility findings, benchmark protocol and port priorities. The bounded-filesystem-read prototype was withdrawn because it used the wrong IPC handler model. An ASTC chunked-decode patcher is now available behind the manual `totk_astc_chunked` build input (default off); exact-source application is checked, but PS4 compilation and console validation remain outstanding. Game-version-specific FPS++ patches remain unported.
 
 ## Pending validation
 

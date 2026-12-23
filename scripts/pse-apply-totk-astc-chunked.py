@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Apply the TOTK large-ASTC-array decode port to the exact pinned Eden core."""
+"""Apply the TOTK large-ASTC-array decode port to the exact pinned Eden core.
+
+The ASTC chunking implementation is adapted from Omni-Station by Olusen_Bg.
+See scripts/NOTICE-omni-station and docs/SOURCES.json for attribution/provenance.
+"""
 from pathlib import Path
 import sys
 

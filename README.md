@@ -32,7 +32,7 @@ Super Mario Odyssey. These are goals, not supported/playable-game claims.
 | Console tests and game performance | Owner reports second-target launcher works on PS4 Pro 13.52; homebrew fails; games unvalidated |
 
 [View Actions runs](https://github.com/the-drk/orbis-switch/actions)
-or read the [detailed build results](docs/BUILD-RESULTS.md).
+or read the [detailed build results](docs/BUILD-RESULTS.md) and the [TOTK PS4 Pro optimisation review](docs/TOTK-PS4-PRO-OPTIMIZATION-REVIEW.md).
 Host tests run on a PC runner: passing them does **not** prove PS4 compatibility.
 
 ## What we are taking from each project
@@ -43,11 +43,15 @@ Host tests run on a PC runner: passing them does **not** prove PS4 compatibility
 | **Eden4** | ARM64 CPU translation test harness and stress-test source | Reference only; not connected to our core yet |
 | **PS4 Switch Emu** | Homebrew graphics, controller, audio, CPU and fast-memory tests | Reference only; not built here yet |
 | **Orbis-EDEN** | Linux build-adaptation scripts | Reference for our hosted build setup |
-| **Omni-Station by Olusen_Bg** ([source](https://github.com/OlusenBg/Omni-Station)) | Two Mesa/DRM patches and three log/profiling scripts | Staged; not yet enabled in CI or console-tested |
+| **Omni-Station by Olusen_Bg** ([source](https://github.com/OlusenBg/Omni-Station)) | Two Mesa/DRM patches and three log/profiling scripts | Applied by the second-target workflow when `omni_mesa_patches` is enabled (default on); console validation pending |
 
 These are **not yet a tested combination of all emulators**. Experimental
 patches will not be enabled just because they appear faster or compile.
 See [integration details](docs/INTEGRATION.md), [Omni-Station notes](docs/OMNI-STATION-INTEGRATION.md), and [source revisions](docs/SOURCES.json).
+
+## TOTK performance work
+
+See [TOTK PS4 Pro optimisation review](docs/TOTK-PS4-PRO-OPTIMIZATION-REVIEW.md) for the public-source audit, compatibility findings, benchmark protocol and port priorities. A bounded large-filesystem-read candidate is available behind the opt-in `totk_fs_chunked` build input; it is not yet compiled or console-tested. ASTC chunked decoding and game-version-specific FPS++ patches remain unported.
 
 ## Pending validation
 
@@ -56,8 +60,8 @@ See [integration details](docs/INTEGRATION.md), [Omni-Station notes](docs/OMNI-S
   plus follow-up notes for chunked FS reads, chunked ASTC decoding, async kernel-log
   writes and overflow heap-trim/last-resort OOM paths in
   [docs/OMNI-STATION-INTEGRATION.md](docs/OMNI-STATION-INTEGRATION.md).
-  Not yet wired into `pse-core.yml` (to avoid invalidating the verified cache)
-  and not yet console-validated.
+  Wired into `pse-core.yml` behind `omni_mesa_patches` (default on); the patches
+  are included in the build identity and provenance. Console validation remains pending.
 
 - Diagnostic-only package preparation passed in
   [47055890704](https://github.com/the-drk/orbis-switch/actions/runs/47055890704),

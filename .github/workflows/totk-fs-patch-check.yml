@@ -1,0 +1,40 @@
+name: TOTK bounded filesystem-read patch check
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/pse-apply-totk-fs-chunked.py'
+      - '.github/workflows/totk-fs-patch-check.yml'
+      - '.github/workflows/pse-core.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apply-check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Fetch the exact pinned emulator core
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --filter=blob:none https://github.com/ps4-switch-emu/ps4-switch-emu-core.git core
+          git -C core checkout --detach 68e15e05f5c3bc19d20bd09fb2f32ce4fecc2e9c
+      - name: Apply bounded-read transformation and check source
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/pse-apply-totk-fs-chunked.py
+          python3 scripts/pse-apply-totk-fs-chunked.py core
+          git -C core diff --check
+          test "$(git -C core diff --name-only | sort | tr '\n' ' ')" = "src/core/hle/service/filesystem/fsp/fs_i_file.cpp src/core/hle/service/filesystem/fsp/fs_i_file.h src/core/hle/service/filesystem/fsp/fs_i_storage.cpp src/core/hle/service/filesystem/fsp/fs_i_storage.h "
+          grep -q 'FsReadChunkedToGuest' core/src/core/hle/service/filesystem/fsp/fs_i_storage.h
+          grep -q 'FsReadChunkedThreshold' core/src/core/hle/service/filesystem/fsp/fs_i_storage.h
+          grep -q 'memory.WriteBlock' core/src/core/hle/service/filesystem/fsp/fs_i_storage.h
+          grep -q 'IStorage::ReadChunked' core/src/core/hle/service/filesystem/fsp/fs_i_storage.cpp
+          grep -q 'IFile::ReadChunked' core/src/core/hle/service/filesystem/fsp/fs_i_file.cpp
+          grep -q 'fs-read-unchunked' core/src/core/hle/service/filesystem/fsp/fs_i_storage.cpp
+          echo 'PASS: exact pinned core accepted the bounded-read source transformation.'
+          echo 'NOTE: this is an apply/whitespace/source-invariant check, not a C++ build or PS4 runtime test.'

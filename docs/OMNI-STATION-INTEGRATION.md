@@ -29,12 +29,12 @@ These two patches are not present in upstream `ps4-switch-emu/ps4-switch-emu/pat
   `R16G16` with 6-byte stride (for example, *Super Mario Odyssey*'s eyes).
   Revert with `/data/switch-emu/vtx-align-relaxed`.
 
-These patches are **staged in `patches/omni-station/` and not yet wired into
-`.github/workflows/pse-core.yml`**. Editing `pse-core.yml` changes the workflow
-cache key (`hashFiles(..., '.github/workflows/pse-core.yml')`) and would
-invalidate the existing cached `pse-core` build (run `51258618802`). Wire them
-into a separate workflow or explicitly approved cache-busting build when ready
-to test.
+These patches are wired into `.github/workflows/pse-core.yml` behind the
+`omni_mesa_patches` dispatch input (default on). Their source hashes and the input
+value are recorded in build provenance and included in the cache identity. The
+build workflow must produce a fresh cache for this exact input set; the existing
+cache is not reused across changed patch/workflow inputs. Console validation is
+still required before any performance or compatibility claim.
 
 ### Diagnostic and profiling tools (`tools/omni-station/`)
 - `analyze-logs.py` — Summarizes a PS4 `/data/switch-emu/logs/` folder

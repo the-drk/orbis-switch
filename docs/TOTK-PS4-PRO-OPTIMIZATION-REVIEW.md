@@ -1,6 +1,6 @@
 # TOTK optimisation review for PS4 Pro
 
-**Status:** source audit complete; bounded filesystem-read candidate implemented behind an opt-in build input. No TOTK gameplay or FPS result is claimed.
+**Status:** source audit complete. The first bounded-filesystem-read prototype was withdrawn after review showed that it targeted an older HLE IPC handler model rather than the pinned Eden CMIF typed-handler API. No TOTK-specific runtime patch is currently enabled. No gameplay or FPS result is claimed.
 
 ## Target and constraints
 
@@ -30,7 +30,7 @@ The collection includes patches for different game update IDs. Until the locally
 
 Resolution, shadow, LOD and FXAA mods change GPU workload or image quality. They are not universally faster: higher shadow/LOD settings can increase load, while overly aggressive resolution reductions can hide bottlenecks or cause visual defects. Any future game patch must be optional and measured at a fixed scene and resolution.
 
-## Implemented candidate: bounded large filesystem reads
+## Withdrawn candidate: bounded large filesystem reads
 
 Omni-Station's TOTK notes identify large filesystem requests as a source of very large temporary host allocations. The ported design:
 
@@ -41,9 +41,9 @@ Omni-Station's TOTK notes identify large filesystem requests as a source of very
 - preserves the IFile result and byte-count response, stops on short reads, and propagates backend errors;
 - can be disabled on console with `/data/switch-emu/fs-read-unchunked`.
 
-The source transformation is deliberately fail-closed and targets the exact pinned core layout. The `pse-core.yml` workflow exposes it as `totk_fs_chunked`, default **off**. Its setting and patcher hash are included in build provenance and the cache identity.
+The initial prototype was removed from the build workflow and repository. It incorrectly introduced `HLERequestContext` handlers and raw `FunctionInfo` registrations into a core whose service layer uses typed CMIF signatures (`OutBuffer`, `Out`, and `D<&IFile::Read>`). It therefore cannot compile against the pinned core and must not be enabled. The original Omni-Station chunked-read implementation remains a design reference only.
 
-**Expected benefit:** lower peak transient allocation and less allocation pressure during large reads. This is a memory/stutter-risk improvement, not a measured FPS increase. It has not yet passed the PS4-target compile or console test.
+**Potential benefit if correctly ported:** lower peak transient allocation and less allocation pressure during large reads. This is a memory/stutter-risk improvement, not a measured FPS increase.
 
 ## Not yet ported: chunked ASTC array decoding
 
@@ -91,7 +91,7 @@ Do not compare a cold shader-cache run against a warm-cache run. Change one feat
 
 ## Current claims and limitations
 
-- The filesystem-read candidate is implemented in the build patcher and remains opt-in.
+- The initial filesystem-read prototype was withdrawn because its handler API did not match the pinned CMIF service layer.
 - No ASTC decoder change has been merged into the core.
 - No FPS++ game-code patch has been imported.
 - No FPS gain, TOTK boot, playable state or console stability improvement is claimed.

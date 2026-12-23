@@ -43,12 +43,21 @@ Host tests run on a PC runner: passing them does **not** prove PS4 compatibility
 | **Eden4** | ARM64 CPU translation test harness and stress-test source | Reference only; not connected to our core yet |
 | **PS4 Switch Emu** | Homebrew graphics, controller, audio, CPU and fast-memory tests | Reference only; not built here yet |
 | **Orbis-EDEN** | Linux build-adaptation scripts | Reference for our hosted build setup |
+| **Omni-Station by Olusen_Bg** ([source](https://github.com/OlusenBg/Omni-Station)) | Two Mesa/DRM patches and three log/profiling scripts | Staged; not yet enabled in CI or console-tested |
 
-These are **not yet a tested combination of all four emulators**. Experimental
+These are **not yet a tested combination of all emulators**. Experimental
 patches will not be enabled just because they appear faster or compile.
-See [integration details](docs/INTEGRATION.md) and [source revisions](docs/SOURCES.json).
+See [integration details](docs/INTEGRATION.md), [Omni-Station notes](docs/OMNI-STATION-INTEGRATION.md), and [source revisions](docs/SOURCES.json).
 
 ## Pending validation
+
+- Staged [Omni-Station by Olusen_Bg](https://github.com/OlusenBg/Omni-Station)
+  patches (`patches/omni-station/`) and diagnostic scripts (`tools/omni-station/`),
+  plus follow-up notes for chunked FS reads, chunked ASTC decoding, async kernel-log
+  writes and overflow heap-trim/last-resort OOM paths in
+  [docs/OMNI-STATION-INTEGRATION.md](docs/OMNI-STATION-INTEGRATION.md).
+  Not yet wired into `pse-core.yml` (to avoid invalidating the verified cache)
+  and not yet console-validated.
 
 - Diagnostic-only package preparation passed in
   [47055890704](https://github.com/the-drk/orbis-switch/actions/runs/47055890704),

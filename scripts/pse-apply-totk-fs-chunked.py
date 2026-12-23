@@ -70,8 +70,10 @@ edit("file_h", [
 ])
 
 edit("storage_cpp", [
-    ("storage includes", "#include \"core/file_sys/errors.h\"\n", """#include <vector>
+    ("storage includes", "#include \"core/file_sys/errors.h\"\n", """#include <algorithm>
+#include <vector>
 
+#include \"common/overflow.h\"
 #include \"core/file_sys/errors.h\"
 #include \"core/hle/service/ipc_helpers.h\"
 """),
@@ -135,6 +137,10 @@ bool FsReadChunkedEnabled() {
         return;
     }
     const size_t total = (std::min)(static_cast<size_t>(length), buffer_size);
+    if (!Common::CanAddWithoutOverflow<s64>(offset, static_cast<s64>(total))) {
+        finish(FileSys::ResultOutOfRange);
+        return;
+    }
     FsReadChunkedToGuest(ctx.GetMemory(), ctx.BufferDescriptorB()[0].Address(), total,
                          [this, offset](u8* host, size_t size, size_t pos) -> s64 {
                              return static_cast<s64>(backend->Read(host, size, static_cast<size_t>(offset) + pos));
@@ -183,6 +189,10 @@ edit("file_cpp", [
             ctx.WriteBufferB(buffer.data(), buffer_size, 0);
         }
         finish(result);
+        return;
+    }
+    if (size < 0) {
+        finish(FileSys::ResultOutOfRange);
         return;
     }
     const size_t total = (std::min)(static_cast<size_t>(size), buffer_size);

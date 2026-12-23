@@ -1,0 +1,106 @@
+# TOTK optimisation review for PS4 Pro
+
+**Status:** source audit complete; bounded filesystem-read candidate implemented behind an opt-in build input. No TOTK gameplay or FPS result is claimed.
+
+## Target and constraints
+
+- Target: PS4 Pro, Orbis Switch second target, pinned `ps4-switch-emu-core` revision `68e15e05f5c3bc19d20bd09fb2f32ce4fecc2e9c`.
+- First performance target: stable 30 FPS with correct game speed and frame pacing.
+- Preserve GPU/CPU ordering, guest-memory coherency, physics, audio and save correctness.
+- Keep game dumps, keys, firmware, saves and raw console logs outside Git and CI.
+
+The PS4 Pro's CPU is a constrained x86-64 Jaguar design. Changes that save allocations, memory copies, lock waits and shader stalls are more realistic first targets than trying to force a 60 FPS game patch onto an emulator that cannot yet sustain its native 30 FPS target.
+
+## Public sources reviewed
+
+| Source | Relevant work | Portability assessment |
+|---|---|---|
+| [TOTK PC Recomp](https://github.com/valentderah/totk-pc-recomp) | Native-code optimisation, reduced render-thread work, texture streaming, batched shader-cache reads, pipeline persistence and frame pacing | Architectural reference only. It statically recompiles guest ARM64 code to x86-64; Orbis Switch executes guest code through Dynarmic JIT. Its generated-code patches are not drop-in JIT patches. |
+| [TOTK PC Recomp architecture](https://github.com/valentderah/totk-pc-recomp/blob/main/docs/architecture.md) | Guest CPU, host thread scheduling, Vulkan/NVN replay, memory mirroring, asynchronous decode and presentation pacing | Useful for identifying subsystem bottlenecks and invariants. Its Windows Vulkan backend is materially different from PS4 RADV/GNM. |
+| [TOTK FPS++ / Dynamic FPS collection](https://github.com/hoverbike1/TOTK-Mods-collection) | Hitch detection, smoothed game timestep, frame-rate caps, physics and cutscene fixes | Game-version-specific ExeFS patches, not emulator optimisations. Do not transplant offsets or assume compatibility with every TOTK update. |
+| [TOTK mod setup notes](https://github.com/teqnic/TOTK-Mods-collection2/blob/main/SETUP.md) | Shader/pipeline cache, asynchronous shader build, ASTC decode, resolution and frame-cap trade-offs | PC emulator configuration notes; settings must be mapped to the PS4 backend and measured individually. |
+| [Omni-Station](https://github.com/OlusenBg/Omni-Station) | PS4-oriented bounded filesystem reads, chunked ASTC array decode, submit-lock and memory-pressure work | Shares the PS4 Switch-emulator lineage. Exact core/source compatibility still must be checked before each port. |
+| [PS4 Switch Emu development notes](https://github.com/ps4-switch-emu/ps4-switch-emu/blob/main/docs/DEVELOPMENT.md) | Per-thread sampler, frame timing, GPU wait share, shader build counts, fastmem faults and benchmark runs | Directly applicable measurement approach. |
+
+## What the TOTK game mods actually do
+
+FPS++ / Dynamic FPS modifies the game's own timing logic. Hitch detection and timestep smoothing can keep simulation speed more consistent when frame delivery varies, but they do not make the PS4 CPU execute more guest instructions per second. A 30 FPS cap and a 30 FPS game-speed patch are separate mechanisms.
+
+The collection includes patches for different game update IDs. Until the locally tested TOTK update is identified and the emulator's guest-code patch path is validated, these patches must remain references only. No version-specific game patch has been copied into this repository.
+
+Resolution, shadow, LOD and FXAA mods change GPU workload or image quality. They are not universally faster: higher shadow/LOD settings can increase load, while overly aggressive resolution reductions can hide bottlenecks or cause visual defects. Any future game patch must be optional and measured at a fixed scene and resolution.
+
+## Implemented candidate: bounded large filesystem reads
+
+Omni-Station's TOTK notes identify large filesystem requests as a source of very large temporary host allocations. The ported design:
+
+- switches to the bounded path for guest output buffers of at least 8 MiB;
+- uses one reusable-at-call 4 MiB host chunk rather than a whole-request buffer;
+- writes each completed chunk into the guest output buffer through `Core::Memory::Memory::WriteBlock`;
+- retains the original CMIF handlers for smaller requests;
+- preserves the IFile result and byte-count response, stops on short reads, and propagates backend errors;
+- can be disabled on console with `/data/switch-emu/fs-read-unchunked`.
+
+The source transformation is deliberately fail-closed and targets the exact pinned core layout. The `pse-core.yml` workflow exposes it as `totk_fs_chunked`, default **off**. Its setting and patcher hash are included in build provenance and the cache identity.
+
+**Expected benefit:** lower peak transient allocation and less allocation pressure during large reads. This is a memory/stutter-risk improvement, not a measured FPS increase. It has not yet passed the PS4-target compile or console test.
+
+## Not yet ported: chunked ASTC array decoding
+
+Omni-Station documents a TOTK ASTC array whose conversion can require roughly 169 MiB of decoded output plus roughly 162 MiB of staging storage when handled as one allocation. Its implementation divides conversion/upload into layer ranges of about 16 MiB.
+
+This is the next high-value candidate, but the implementation is not copied yet. The pinned core's `texture_cache.h` and `texture_cache_base.h` differ materially from Omni-Station's versions (the pinned files are shorter and lack the chunked-decode context and entry points). A safe port needs a narrow source comparison around:
+
+1. ASTC format and image-layout validation;
+2. `UnswizzleImage` copy ranges and per-level/per-layer offsets;
+3. `ConvertImage` output sizing for BC1, BC3 and uncompressed modes;
+4. async decode lifetime, cancellation and image deletion;
+5. staging-buffer upload order and completion accounting;
+6. OOM failure handling and fallback to the existing whole-image path.
+
+The existing renderer must never upload partially decoded layers as a complete image. Until these invariants have targeted tests, the whole-image path remains unchanged.
+
+## CPU and GPU work: porting priorities
+
+| Priority | Candidate | Why it matters | Required gate |
+|---|---|---|---|
+| 1 | Bounded filesystem reads | Reduces peak temporary allocations during large reads | Source transformation, PS4-target compile, short-read/error tests, memory trace |
+| 2 | Chunked ASTC decode/upload | Avoids very large decoded and staging allocations | Exact layer/level equivalence, BC1/BC3/uncompressed tests, cancellation and OOM tests |
+| 3 | Texture deswizzle scheduling | Can overlap CPU decode work with other work | Measure available worker cores; synchronous fallback on low core budget; no render-thread starvation |
+| 4 | Shader/pipeline cache write batching | Reduces repeated disk writes and startup/play hitches | Verify cache format, atomic persistence, crash recovery and invalidation |
+| 5 | RADV submit/wait contention | Reduces lock hold time around GPU submission | Already staged as Omni-Station patches and wired behind `omni_mesa_patches`; validate on console |
+| 6 | Dynarmic hot-block/codegen tuning | Directly addresses guest CPU execution cost | Profile hot blocks first; preserve ARM64 flags, FP semantics, atomics and invalidation; compare differential tests |
+| 7 | Frame pacing and present queue | Prevents late frames from shifting later presentation slots | Fixed-scene frame-time distributions and audio/video sync checks |
+
+The PC recomp's native floating-point fast path, register-local caching and direct inter-module calls cannot be transplanted as source patches into Dynarmic. They are prompts for profiling Dynarmic's own x64 emitter and dispatch path, not evidence that changing its semantics is safe.
+
+## Benchmark protocol
+
+Use the same game update, save, scene, resolution, graphics accuracy, Pro GPU mode and shader-cache state for each A/B run. Record at least three runs after one warm-up.
+
+Capture:
+
+- average FPS and emulation speed;
+- median, p95 and p99 frame time, plus frames over 33.3 ms and 50 ms;
+- per-thread CPU samples, hottest JIT blocks and time in emulator/runtime/system code;
+- GPU wait share, queue-submit/wait time, shader/pipeline builds and cache hits;
+- free direct memory, largest allocation request, allocation failures and texture-cache usage;
+- audio gaps, visible texture corruption, missing effects, freezes and crash state.
+
+Do not compare a cold shader-cache run against a warm-cache run. Change one feature at a time. Keep the existing package and settings as the rollback baseline.
+
+## Current claims and limitations
+
+- The filesystem-read candidate is implemented in the build patcher and remains opt-in.
+- No ASTC decoder change has been merged into the core.
+- No FPS++ game-code patch has been imported.
+- No FPS gain, TOTK boot, playable state or console stability improvement is claimed.
+- Host compilation and static patch application do not establish console behavior.
+
+## References
+
+- [TOTK Recomp release performance notes](https://github.com/valentderah/totk-pc-recomp/releases)
+- [TOTK Recomp architecture](https://github.com/valentderah/totk-pc-recomp/blob/main/docs/architecture.md)
+- [FPS++ / Dynamic FPS changelog](https://github.com/hoverbike1/TOTK-Mods-collection/blob/main/CHANGELOG.md)
+- [Omni-Station development notes](https://github.com/OlusenBg/Omni-Station/blob/main/code/docs/DEVELOPMENT.md)
+- [PS4 Switch Emu development notes](https://github.com/ps4-switch-emu/ps4-switch-emu/blob/main/docs/DEVELOPMENT.md)

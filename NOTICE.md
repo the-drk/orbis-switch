@@ -10,8 +10,9 @@ docs/SOURCES.json. No reference component is claimed as newly authored here.
 The bundled hbmenu executable is omitted from this integration. The historical
 binary-release description below concerns nx-on-orbis, not a release here.
 
-Portions staged under `patches/omni-station/` and `tools/omni-station/` come
-from **Omni-Station by Olusen_Bg** (<https://github.com/OlusenBg/Omni-Station>),
+Portions staged under `patches/omni-station/`, `tools/omni-station/`, and the
+adapted ASTC chunked-decode build patcher `scripts/pse-apply-totk-astc-chunked.py`
+come from **Omni-Station by Olusen_Bg** (<https://github.com/OlusenBg/Omni-Station>),
 revision `49a4d39233a7bc152d897663e3a56030b019a730` (`v1.0.0`), licensed under
 GPL-3.0-or-later with an additional attribution term under GPLv3 section 7(b)
 (preserved in `patches/omni-station/NOTICE-omni-station` and

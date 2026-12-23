@@ -16,6 +16,11 @@
       "scope": "tools/{audio-test,fastmem-test,gfx-test,gpu-test,pad-test,test-nro} and LICENSE; omit binary ROMFS assets; no submodules"
     },
     {
+      "repository": "https://github.com/ps4-switch-emu/ps4-switch-emu-core",
+      "revision": "68e15e05f5c3bc19d20bd09fb2f32ce4fecc2e9c",
+      "scope": "Eden core submodule built by the second-target workflow; source patch target for scripts/pse-apply-totk-astc-chunked.py"
+    },
+    {
       "repository": "https://github.com/MrKitsune9/Orbis-EDEN",
       "revision": "f004df1c7a812cc65703d8f937d0bd12a6d06a58",
       "scope": "ci and LICENSE; no experimental additional core patches"
@@ -23,7 +28,7 @@
     {
       "repository": "https://github.com/OlusenBg/Omni-Station",
       "revision": "49a4d39233a7bc152d897663e3a56030b019a730",
-      "scope": "code/patches/{ac_ps4_drm-submit-lock,mesa-ps4-vtx-align}.patch, code/tools/{analyze-logs,jit-hot-blocks,summarize-samples}.py, and NOTICE; staged only, GPL-3.0-or-later with GPLv3 section 7(b) attribution"
+      "scope": "code/eden/src/video_core/texture_cache/{texture_cache,texture_cache_base}.h ASTC chunked-decode implementation (adapted by scripts/pse-apply-totk-astc-chunked.py), code/patches/{ac_ps4_drm-submit-lock,mesa-ps4-vtx-align}.patch, code/tools/{analyze-logs,jit-hot-blocks,summarize-samples}.py, and NOTICE; GPL-3.0-or-later with GPLv3 section 7(b) attribution"
     }
   ]
 }

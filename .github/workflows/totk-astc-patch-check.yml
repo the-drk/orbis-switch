@@ -1,0 +1,43 @@
+name: TOTK ASTC patch compatibility
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/pse-apply-totk-astc-chunked.py'
+      - '.github/workflows/totk-astc-patch-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apply-check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Fetch exact pinned Eden core
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --filter=blob:none https://github.com/ps4-switch-emu/ps4-switch-emu-core.git core
+          git -C core checkout --detach 68e15e05f5c3bc19d20bd09fb2f32ce4fecc2e9c
+      - name: Apply ASTC patch and check source invariants
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/pse-apply-totk-astc-chunked.py
+          python3 scripts/pse-apply-totk-astc-chunked.py core
+          git -C core diff --check
+          expected=$'src/video_core/texture_cache/texture_cache.h\nsrc/video_core/texture_cache/texture_cache_base.h'
+          actual="$(git -C core diff --name-only | sort)"
+          test "$actual" = "$expected"
+          grep -q 'QueueAsyncDecodeChunked' core/src/video_core/texture_cache/texture_cache.h
+          grep -q 'parts_left' core/src/video_core/texture_cache/texture_cache.h
+          grep -q 'async_decode_bytes' core/src/video_core/texture_cache/texture_cache.h
+          grep -q 'cancelled' core/src/video_core/texture_cache/texture_cache.h
+          grep -q 'try_resize_destructive' core/src/video_core/texture_cache/texture_cache.h && exit 1 || true
+          grep -q 'PS4Mem::' core/src/video_core/texture_cache/texture_cache.h && exit 1 || true
+          grep -q 'tex-astc-whole' core/src/video_core/texture_cache/texture_cache.h
+          echo 'PASS: ASTC patch applies cleanly to the exact pinned core and preserves required source invariants.'
+          echo 'LIMIT: this is a source-application check, not a C++ build or PS4 runtime test.'

@@ -55,6 +55,18 @@ See [TOTK PS4 Pro optimisation review](docs/TOTK-PS4-PRO-OPTIMIZATION-REVIEW.md)
 
 ## Pending validation
 
+- **PS4 Pro + Omni-Station Mesa/DRM package built in
+  [run 51410110503](https://github.com/the-drk/orbis-switch/actions/runs/51410110503):**
+  `PRO=1` (`ATTRIBUTE 0x00800000`), `ac_ps4_drm-submit-lock.patch`, and
+  `mesa-ps4-vtx-align.patch` passed all hosted build, conversion, import and
+  packaging checks. Console execution on PS4 Pro remains unverified.
+
+- **Chunked HLE FS reads (`patches/pse/0004-fs-read-chunked.patch`)** from
+  [Omni-Station by Olusen_Bg](https://github.com/OlusenBg/Omni-Station) passed
+  exact `git apply --check` against pinned `ps4-switch-emu-core` (`68e15e0`)
+  and is wired as `fs_read_chunked` (default `true`) in `pse-core.yml`. Hosted
+  compilation and console validation remain pending.
+
 - Staged [Omni-Station by Olusen_Bg](https://github.com/OlusenBg/Omni-Station)
   patches (`patches/omni-station/`) and diagnostic scripts (`tools/omni-station/`),
   plus follow-up notes for chunked FS reads, chunked ASTC decoding, async kernel-log

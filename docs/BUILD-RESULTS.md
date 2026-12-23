@@ -1,5 +1,19 @@
 # Hosted validation results
 
+## PS4 Pro + Omni-Station Mesa/DRM build — run 51410110503 (7b2408a): PASS
+
+Full rebuild on `main` with `pro=true` (`PRO=1`, `ATTRIBUTE 0x00800000`),
+`omni_mesa_patches=true` (`ac_ps4_drm-submit-lock.patch` +
+`mesa-ps4-vtx-align.patch`), `allocation_diagnostics=false`, `cache_only=false`,
+`package=true`. All gates passed: Mesa build with both Omni-Station patches,
+emulator compile/link, OELF/EBOOT conversion, SCE import consistency check, cache
+save, and PS4 Pro `.pkg` creation. Artifact
+[17698310972](https://github.com/the-drk/orbis-switch/actions/runs/51410110503/artifacts/17698310972)
+(`IV0000-SWEM00001_00-SWITCHEMU0000000-PRO.pkg`, 61,643,287 bytes) and
+provenance
+[17697399306](https://github.com/the-drk/orbis-switch/actions/runs/51410110503/artifacts/17697399306).
+Console execution unverified.
+
 ## Baseline cache-only package build — run 51258618802 (fc35acb): PASS
 
 Requested cache-only packaging on `main` with `allocation_diagnostics=false`,

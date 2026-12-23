@@ -40,6 +40,10 @@ on:
         description: Package with PS4 Pro support (PRO=1, ATTRIBUTE 0x00800000)
         type: boolean
         default: true
+      fs_read_chunked:
+        description: Apply Omni-Station 4 MiB chunked HLE FS reads (reduces OOM spikes)
+        type: boolean
+        default: true
 permissions:
   contents: read
 env:
@@ -74,6 +78,10 @@ jobs:
           if [[ '${{ inputs.totk_astc_chunked }}' == true ]]; then
             python3 "$GITHUB_WORKSPACE/scripts/pse-apply-totk-astc-chunked.py" "$RUNNER_TEMP/pse/eden"
           fi
+          if [[ '${{ inputs.fs_read_chunked }}' == true ]]; then
+            git -C "$RUNNER_TEMP/pse/eden" apply --check "$GITHUB_WORKSPACE/patches/pse/0004-fs-read-chunked.patch"
+            git -C "$RUNNER_TEMP/pse/eden" apply "$GITHUB_WORKSPACE/patches/pse/0004-fs-read-chunked.patch"
+          fi
           if [[ '${{ inputs.omni_mesa_patches }}' == true ]]; then
             cp "$GITHUB_WORKSPACE/patches/omni-station/ac_ps4_drm-submit-lock.patch" "$RUNNER_TEMP/pse/patches/"
             cp "$GITHUB_WORKSPACE/patches/omni-station/mesa-ps4-vtx-align.patch" "$RUNNER_TEMP/pse/patches/"
@@ -97,6 +105,10 @@ jobs:
             if [[ '${{ inputs.totk_astc_chunked }}' == true ]]; then
               sha256sum scripts/pse-apply-totk-astc-chunked.py
             fi
+            echo 'fs_read_chunked=${{ inputs.fs_read_chunked }}'
+            if [[ '${{ inputs.fs_read_chunked }}' == true ]]; then
+              sha256sum patches/pse/0004-fs-read-chunked.patch
+            fi
             echo 'omni_mesa_patches=${{ inputs.omni_mesa_patches }}'
             if [[ '${{ inputs.omni_mesa_patches }}' == true ]]; then
               sha256sum patches/omni-station/ac_ps4_drm-submit-lock.patch patches/omni-station/mesa-ps4-vtx-align.patch
@@ -110,7 +122,7 @@ jobs:
           set -euo pipefail
           # Fixed source/submodule commits cover their Dockerfile, scripts and patches.
           # A cache hit is a preserved environment snapshot, not a newly resolved toolchain.
-          key=$(printf '%s\n' "$PSE_REV" "allocation_diagnostics=${{ inputs.allocation_diagnostics }}" "totk_astc_chunked=${{ inputs.totk_astc_chunked }}" "omni_mesa_patches=${{ inputs.omni_mesa_patches }}" "$(git -C "$RUNNER_TEMP/pse" submodule status)" \
+          key=$(printf '%s\n' "$PSE_REV" "allocation_diagnostics=${{ inputs.allocation_diagnostics }}" "totk_astc_chunked=${{ inputs.totk_astc_chunked }}" "fs_read_chunked=${{ inputs.fs_read_chunked }}" "omni_mesa_patches=${{ inputs.omni_mesa_patches }}" "$(git -C "$RUNNER_TEMP/pse" submodule status)" \
             "${{ hashFiles('scripts/pse-convert-check.sh', 'scripts/pse-output-cache.py', 'scripts/pse-apply-totk-astc-chunked.py', 'patches/pse/*.patch', 'patches/omni-station/*.patch', '.github/workflows/pse-core.yml') }}" | sha256sum | cut -d' ' -f1)
           echo "key=pse-public-output-v1-${RUNNER_OS}-${RUNNER_ARCH}-$key" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@v4

@@ -1,0 +1,270 @@
+--- a/src/core/hle/service/filesystem/fsp/fs_i_storage.h
++++ b/src/core/hle/service/filesystem/fsp/fs_i_storage.h
+@@ -3,13 +3,57 @@
+ 
+ #pragma once
+ 
++#include <algorithm>
++#include <memory>
++
++#include "common/common_types.h"
+ #include "core/file_sys/vfs/vfs.h"
++#include "core/memory.h"
+ #include "core/hle/service/cmif_types.h"
+ #include "core/hle/service/filesystem/filesystem.h"
+ #include "core/hle/service/service.h"
+ 
+ namespace Service::FileSystem {
+ 
++/// 0.5.0 fs-read-chunked (PS4 build, default on; off: flag file /data/switch-emu/fs-read-unchunked; agent W).
++/// IStorage::Read and IFile::Read normally go through the CMIF OutBuffer path, which allocates a
++/// host buffer the size of the whole guest buffer, reads the file into it, and copies it into
++/// guest memory. Metroid Dread reads 103-175 MiB at a time (lengths 183866352, 172688376,
++/// 120930636 and 107398152 in emulator.log): one direct-memory mapping of that size for the
++/// 2-4 s of each read. With the flag, guest buffers of FsReadChunkedThreshold or more are filled
++/// in FsReadChunkBytes pieces through Memory::WriteBlock, the same call
++/// HLERequestContext::WriteBufferB makes, so rasterizer/cache invalidation is unchanged.
++/// The difference: bytes of the guest buffer past what was read (EOF, length < buffer size, or an
++/// error) are left as they were, instead of being overwritten with an uninitialized host buffer.
++bool FsReadChunkedEnabled();
++inline constexpr size_t FsReadChunkedThreshold = size_t{8} << 20;
++inline constexpr size_t FsReadChunkBytes = size_t{4} << 20;
++
++/// Fills up to `length` bytes of guest memory at `address` in pieces: `read(host, size, pos)`
++/// reads `size` bytes at position `pos` (0 = the first byte of the request) into `host` and
++/// returns how many it read, or a negative value on an error. Stops at a short read.
++/// Returns the total read, or the error value (nothing more is written after it).
++template <typename ReadFn>
++s64 FsReadChunkedToGuest(Core::Memory::Memory& memory, u64 address, size_t length, ReadFn&& read) {
++    const auto chunk = std::make_unique<u8[]>((std::min)(length, FsReadChunkBytes));
++    size_t done = 0;
++    while (done < length) {
++        const size_t want = (std::min)(length - done, FsReadChunkBytes);
++        const s64 got = read(chunk.get(), want, done);
++        if (got < 0) {
++            return got;
++        }
++        if (got > 0) {
++            memory.WriteBlock(address + done, chunk.get(), static_cast<size_t>(got));
++        }
++        done += static_cast<size_t>(got);
++        if (static_cast<size_t>(got) < want) {
++            break;
++        }
++    }
++    return static_cast<s64>(done);
++}
++
+ class IStorage final : public ServiceFramework<IStorage> {
+ public:
+     explicit IStorage(Core::System& system_, FileSys::VirtualFile backend_);
+@@ -21,6 +65,7 @@
+         OutBuffer<BufferAttr_HipcMapAlias | BufferAttr_HipcMapTransferAllowsNonSecure> out_bytes,
+         s64 offset, s64 length);
+     Result GetSize(Out<u64> out_size);
++    void ReadChunked(HLERequestContext& ctx); // fs-read-chunked (see above)
+ };
+ 
+ } // namespace Service::FileSystem
+--- a/src/core/hle/service/filesystem/fsp/fs_i_storage.cpp
++++ b/src/core/hle/service/filesystem/fsp/fs_i_storage.cpp
+@@ -4,16 +4,44 @@
+ // SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
+ // SPDX-License-Identifier: GPL-2.0-or-later
+ 
++#include <vector>
++
+ #include "core/file_sys/errors.h"
+ #include "core/hle/service/cmif_serialization.h"
+ #include "core/hle/service/filesystem/fsp/fs_i_storage.h"
++#include "core/hle/service/ipc_helpers.h"
++
++#ifdef __OPENORBIS__
++#include <sys/stat.h>
++extern "C" __attribute__((weak)) void ps4_boot_trace(const char* line); // externals/ps4sup/crashlog.cpp
++#endif
+ 
+ namespace Service::FileSystem {
+ 
++bool FsReadChunkedEnabled() {
++    static const bool enabled = [] {
++#ifdef __OPENORBIS__
++        struct stat st;
++        // Default on since the 0.5.0 A/B (Metroid: the 103-175 MiB allocations gone, same fps);
++        // fs-read-unchunked turns it off (the old opt-in file fs-read-chunked is ignored).
++        const bool on = stat("/data/switch-emu/fs-read-unchunked", &st) != 0;
++        if (ps4_boot_trace) {
++            ps4_boot_trace(on ? "fs: 0.5.0 fs-read-chunked on (default; off: fs-read-unchunked; IStorage/IFile reads "
++                                "of 8 MiB or more go to guest memory in 4 MiB pieces, no whole-size host buffer)"
++                              : "fs: 0.5.0 fs-read-chunked off (fs-read-unchunked)");
++        }
++        return on;
++#else
++        return false;
++#endif
++    }();
++    return enabled;
++}
++
+ IStorage::IStorage(Core::System& system_, FileSys::VirtualFile backend_)
+     : ServiceFramework{system_, "IStorage"}, backend(std::move(backend_)) {
+     static const FunctionInfo functions[] = {
+-        {0, D<&IStorage::Read>, "Read"},
++        {0, FsReadChunkedEnabled() ? &IStorage::ReadChunked : D<&IStorage::Read>, "Read"},
+         {1, nullptr, "Write"},
+         {2, nullptr, "Flush"},
+         {3, nullptr, "SetSize"},
+@@ -37,6 +65,49 @@
+     R_SUCCEED();
+ }
+ 
++// fs-read-chunked: IStorage::Read by hand (cmd 0: s64 offset, s64 length; MapAlias out buffer;
++// the reply is the result only). Small guest buffers take the old path's steps exactly.
++void IStorage::ReadChunked(HLERequestContext& ctx) {
++    IPC::RequestParser rp{ctx};
++    const s64 offset = rp.Pop<s64>();
++    const s64 length = rp.Pop<s64>();
++    LOG_DEBUG(Service_FS, "called, offset={:#x}, length={}", offset, length);
++
++    const auto finish = [&ctx](Result result) {
++        IPC::ResponseBuilder rb{ctx, 2};
++        rb.Push(result);
++    };
++    const bool has_buffer = !ctx.BufferDescriptorB().empty() && ctx.BufferDescriptorB()[0].Size() != 0;
++    const size_t buffer_size = has_buffer ? ctx.BufferDescriptorB()[0].Size() : 0;
++    if (length < 0) {
++        finish(FileSys::ResultInvalidSize);
++        return;
++    }
++    if (offset < 0) {
++        finish(FileSys::ResultInvalidOffset);
++        return;
++    }
++    if (buffer_size < FsReadChunkedThreshold) {
++        // As D<&IStorage::Read>: a host buffer of the guest buffer's size, read, copied back whole.
++        std::vector<u8> buffer(buffer_size);
++        if (buffer_size != 0) {
++            backend->Read(buffer.data(), (std::min)(static_cast<size_t>(length), buffer_size),
++                          static_cast<size_t>(offset));
++            ctx.WriteBufferB(buffer.data(), buffer_size, 0);
++        }
++        finish(ResultSuccess);
++        return;
++    }
++    // (The old path read `length` bytes into a buffer of the guest buffer's size: past it if
++    // length was bigger. Capped here.)
++    const size_t total = (std::min)(static_cast<size_t>(length), buffer_size);
++    FsReadChunkedToGuest(ctx.GetMemory(), ctx.BufferDescriptorB()[0].Address(), total,
++                         [this, offset](u8* host, size_t size, size_t pos) -> s64 {
++                             return static_cast<s64>(backend->Read(host, size, static_cast<size_t>(offset) + pos));
++                         });
++    finish(ResultSuccess);
++}
++
+ Result IStorage::GetSize(Out<u64> out_size) {
+     *out_size = backend->GetSize();
+ 
+--- a/src/core/hle/service/filesystem/fsp/fs_i_file.h
++++ b/src/core/hle/service/filesystem/fsp/fs_i_file.h
+@@ -27,6 +27,7 @@
+     Result Flush();
+     Result SetSize(s64 size);
+     Result GetSize(Out<s64> out_size);
++    void ReadChunked(HLERequestContext& ctx); // fs-read-chunked (fs_i_storage.h)
+ };
+ 
+ } // namespace Service::FileSystem
+--- a/src/core/hle/service/filesystem/fsp/fs_i_file.cpp
++++ b/src/core/hle/service/filesystem/fsp/fs_i_file.cpp
+@@ -7,6 +7,8 @@
+ #include "core/file_sys/errors.h"
+ #include "core/hle/service/cmif_serialization.h"
+ #include "core/hle/service/filesystem/fsp/fs_i_file.h"
++#include "core/hle/service/filesystem/fsp/fs_i_storage.h"
++#include "core/hle/service/ipc_helpers.h"
+ 
+ namespace Service::FileSystem {
+ 
+@@ -14,7 +16,7 @@
+     : ServiceFramework{system_, "IFile"}, backend{std::make_unique<FileSys::Fsa::IFile>(file_)} {
+     // clang-format off
+     static const FunctionInfo functions[] = {
+-        {0, D<&IFile::Read>, "Read"},
++        {0, FsReadChunkedEnabled() ? &IFile::ReadChunked : D<&IFile::Read>, "Read"},
+         {1, D<&IFile::Write>, "Write"},
+         {2, D<&IFile::Flush>, "Flush"},
+         {3, D<&IFile::SetSize>, "SetSize"},
+@@ -38,6 +40,73 @@
+         backend->Read(reinterpret_cast<size_t*>(out_size.Get()), offset, out_buffer.data(), size));
+ }
+ 
++// fs-read-chunked: IFile::Read by hand (cmd 0: ReadOption (u32, padded to 8), s64 offset, s64 size;
++// MapAlias out buffer; the reply is the result and an s64 out_size). Small guest buffers take the
++// old path's steps exactly; big ones are read through the same backend->Read, piece by piece.
++void IFile::ReadChunked(HLERequestContext& ctx) {
++    IPC::RequestParser rp{ctx};
++    const FileSys::ReadOption option{static_cast<u32>(rp.Pop<u64>())};
++    const s64 offset = rp.Pop<s64>();
++    const s64 size = rp.Pop<s64>();
++    LOG_DEBUG(Service_FS, "called, option={}, offset={:#x}, length={}", option.value, offset, size);
++
++    s64 out_size = 0;
++    const auto finish = [&ctx, &out_size](Result result) {
++        IPC::ResponseBuilder rb{ctx, 4};
++        rb.Push(result);
++        rb.Push(out_size);
++    };
++    const bool has_buffer = !ctx.BufferDescriptorB().empty() && ctx.BufferDescriptorB()[0].Size() != 0;
++    const size_t buffer_size = has_buffer ? ctx.BufferDescriptorB()[0].Size() : 0;
++    if (buffer_size < FsReadChunkedThreshold) {
++        // As D<&IFile::Read>: a host buffer of the guest buffer's size, read, copied back whole
++        // (whatever the result).
++        std::vector<u8> buffer(buffer_size);
++        size_t read = 0;
++        const Result result = backend->Read(&read, offset, buffer_size != 0 ? buffer.data() : nullptr,
++                                            buffer_size != 0 ? (std::min)(static_cast<size_t>(size), buffer_size)
++                                                             : static_cast<size_t>(size),
++                                            option);
++        if (result.IsSuccess()) {
++            out_size = static_cast<s64>(read);
++        }
++        if (buffer_size != 0) {
++            ctx.WriteBufferB(buffer.data(), buffer_size, 0);
++        }
++        finish(result);
++        return;
++    }
++    // The checks Fsa::IFile::Read makes on the whole request, then the pieces (each read checks
++    // its own range the same way, and can't fail them).
++    const size_t total = (std::min)(static_cast<size_t>(size), buffer_size);
++    if (total == 0) {
++        finish(ResultSuccess);
++        return;
++    }
++    if (offset < 0 || !Common::CanAddWithoutOverflow<s64>(offset, static_cast<s64>(total))) {
++        finish(FileSys::ResultOutOfRange);
++        return;
++    }
++    Result error = ResultSuccess;
++    const s64 done = FsReadChunkedToGuest(
++        ctx.GetMemory(), ctx.BufferDescriptorB()[0].Address(), total,
++        [this, offset, &option, &error](u8* host, size_t piece, size_t pos) -> s64 {
++            size_t read = 0;
++            const Result result = backend->Read(&read, offset + static_cast<s64>(pos), host, piece, option);
++            if (result.IsError()) {
++                error = result;
++                return -1;
++            }
++            return static_cast<s64>(read);
++        });
++    if (error.IsError()) {
++        finish(error);
++        return;
++    }
++    out_size = done;
++    finish(ResultSuccess);
++}
++
+ Result IFile::Write(
+     const InBuffer<BufferAttr_HipcMapAlias | BufferAttr_HipcMapTransferAllowsNonSecure> buffer,
+     FileSys::WriteOption option, s64 offset, s64 size) {

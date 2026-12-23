@@ -44,9 +44,15 @@ still required before any performance or compatibility claim.
 - `summarize-samples.py` — Aggregates PS4 profiler `samples.log` entries per
   thread and symbolizes ELF addresses.
 
+## Adapted C++ patch port
+
+### Chunked ASTC array texture decode/upload (`tex-astc-chunked`)
+
+The ASTC implementation from Omni-Station's `code/eden/src/video_core/texture_cache/` has been adapted by `scripts/pse-apply-totk-astc-chunked.py` for the pinned core revision `68e15e05f5c3bc19d20bd09fb2f32ce4fecc2e9c`. The manual build input `totk_astc_chunked` applies it at build time and defaults off. It adds bounded per-layer-range decoded/staging allocations, OOM reporting, shared completion accounting and cancellation for deleted images. The `/data/switch-emu/tex-astc-whole` file disables the chunked path. The exact-source application workflow passes; a C++ build and PS4 runtime A/B test are still required.
+
 ## Candidates for follow-up C++ patch ports
 
-These live inside Omni-Station's modified `code/eden/` tree and should be
+These remaining candidates live inside Omni-Station's modified `code/eden/` tree and should be
 diffed against Orbis Switch's pinned `ps4-switch-emu-core` commit
 (`68e15e05f5c3bc19d20bd09fb2f32ce4fecc2e9c`) before porting as patches:
 
@@ -54,12 +60,7 @@ diffed against Orbis Switch's pinned `ps4-switch-emu-core` commit
    `src/core/hle/service/filesystem/fsp/fs_i_storage.{h,cpp}`, `fs_i_file.{h,cpp}`.
    Reads 8 MiB+ requests in 4 MiB chunks straight to guest memory instead of
    allocating one full-size host buffer. Disable flag: `fs-read-unchunked`.
-2. **Chunked ASTC array texture decode/upload (`tex-astc-chunked`)** —
-   `src/video_core/texture_cache/texture_cache_base.h`, `texture_cache.h`.
-   Splits 32 MiB+ ASTC array conversions into ~16 MiB layer ranges instead of
-   allocating full decoded + staging buffers at once. Disable flag:
-   `tex-astc-whole`.
-3. **Async kernel-log writer (`trace-klog-copy`)** —
+2. **Async kernel-log writer (`trace-klog-copy`)** —
    `externals/ps4sup/crashlog.cpp`. Moves kernel-log copies off the calling
    thread to avoid ~25 ms stalls per line. Disable flags: `trace-klog-sync`,
    `no-trace-klog`, `trace-klog-early-off`.
@@ -99,5 +100,5 @@ Orbis Switch development now prefers **PS4 Pro (`PRO=1`)**:
   when running below 30/60 fps — they do not make the Jaguar CPU faster.
   The biggest real FPS/stability levers remain emulator-side: PS4 Pro clocks
   (`PRO=1`), `ac_ps4_drm-submit-lock.patch`, `mesa-ps4-vtx-align.patch`,
-  and follow-up ports of Omni-Station's chunked FS/ASTC and heap-trim fixes.
+  and follow-up ports of Omni-Station's async kernel-log and heap-trim fixes.
 

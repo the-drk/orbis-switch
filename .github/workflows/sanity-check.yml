@@ -1,0 +1,28 @@
+name: Fast repo sanity check (no build)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/**'
+      - 'tools/**'
+      - 'patches/**'
+      - 'docs/SOURCES.json'
+      - '*.sh'
+      - '.github/workflows/sanity-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sanity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check Python syntax
+        run: python3 -B -m py_compile scripts/*.py tools/omni-station/*.py
+      - name: Check shell syntax
+        run: bash -n scripts/*.sh configure-eden.sh package-eden.sh
+      - name: Validate SOURCES.json
+        run: python3 -m json.tool docs/SOURCES.json > /dev/null
+      - name: Validate patch headers
+        run: git apply --stat patches/pse/*.patch patches/omni-station/*.patch

@@ -28,6 +28,14 @@ on:
         description: Enable the host-tested allocation failure reporter (not a crash fix)
         type: boolean
         default: false
+      omni_mesa_patches:
+        description: Apply Omni-Station Mesa/DRM patches (submit-lock + GFX7 vertex align)
+        type: boolean
+        default: true
+      pro:
+        description: Package with PS4 Pro support (PRO=1, ATTRIBUTE 0x00800000)
+        type: boolean
+        default: true
 permissions:
   contents: read
 env:
@@ -59,6 +67,29 @@ jobs:
             git -C "$RUNNER_TEMP/pse/eden" apply --check "$GITHUB_WORKSPACE/patches/pse/0003-allocation-failure-diagnostics.patch"
             git -C "$RUNNER_TEMP/pse/eden" apply "$GITHUB_WORKSPACE/patches/pse/0003-allocation-failure-diagnostics.patch"
           fi
+          if [[ '${{ inputs.omni_mesa_patches }}' == true ]]; then
+            cp "$GITHUB_WORKSPACE/patches/omni-station/ac_ps4_drm-submit-lock.patch" "$RUNNER_TEMP/pse/patches/"
+            cp "$GITHUB_WORKSPACE/patches/omni-station/mesa-ps4-vtx-align.patch" "$RUNNER_TEMP/pse/patches/"
+            python3 - "$RUNNER_TEMP/pse/scripts/build-mesa.sh" <<'PY'
+import pathlib, sys
+p = pathlib.Path(sys.argv[1])
+txt = p.read_text()
+anchor1 = '    git -C "$SRC/mesa" -c user.name=edenps4 -c user.email=edenps4@localhost commit -qam "PS4 Pro Hawaii workarounds (patches/mesa-ps4-pro-hawaii.patch)"\nfi'
+insert1 = anchor1 + '''
+# Omni-Station GFX7 Liverpool misaligned typed vertex fetch fix.
+if ! git -C "$SRC/mesa" log --format=%s | grep -q "^Omni-Station vertex align"; then
+    git -C "$SRC/mesa" apply /work/patches/mesa-ps4-vtx-align.patch
+    git -C "$SRC/mesa" -c user.name=edenps4 -c user.email=edenps4@localhost commit -qam "Omni-Station vertex align (patches/mesa-ps4-vtx-align.patch)"
+fi'''
+assert anchor1 in txt, "anchor1 not found in build-mesa.sh"
+txt = txt.replace(anchor1, insert1, 1)
+anchor2 = 'patch -s -p1 -d /build/dps4-mesa < /work/patches/ac_ps4_drm-errno.patch # waits set errno (timeouts aren\'t failures)'
+insert2 = anchor2 + '\npatch -s -p1 -d /build/dps4-mesa < /work/patches/ac_ps4_drm-submit-lock.patch # Omni-Station lock-contention flags'
+assert anchor2 in txt, "anchor2 not found in build-mesa.sh"
+txt = txt.replace(anchor2, insert2, 1)
+p.write_text(txt)
+PY
+          fi
           # DolphinPS4 tracks all its scripts and compiler wrappers as mode 100644 (no executable files at all)
           # and ps4-switch-emu runs them directly: works on the author's machine, exit 126 on a Linux runner.
           chmod +x "$RUNNER_TEMP"/pse/scripts/*.sh "$RUNNER_TEMP"/pse/docker/*.sh \
@@ -73,6 +104,10 @@ jobs:
             if [[ '${{ inputs.allocation_diagnostics }}' == true ]]; then
               sha256sum patches/pse/0003-allocation-failure-diagnostics.patch
             fi
+            echo 'omni_mesa_patches=${{ inputs.omni_mesa_patches }}'
+            if [[ '${{ inputs.omni_mesa_patches }}' == true ]]; then
+              sha256sum patches/omni-station/ac_ps4_drm-submit-lock.patch patches/omni-station/mesa-ps4-vtx-align.patch
+            fi
           } > ci-results/pse-sources-manifest.txt
           cat ci-results/pse-sources-manifest.txt
       - name: Identify exact public output inputs
@@ -82,8 +117,8 @@ jobs:
           set -euo pipefail
           # Fixed source/submodule commits cover their Dockerfile, scripts and patches.
           # A cache hit is a preserved environment snapshot, not a newly resolved toolchain.
-          key=$(printf '%s\n' "$PSE_REV" "allocation_diagnostics=${{ inputs.allocation_diagnostics }}" "$(git -C "$RUNNER_TEMP/pse" submodule status)" \
-            "${{ hashFiles('scripts/pse-convert-check.sh', 'scripts/pse-output-cache.py', 'patches/pse/*.patch', '.github/workflows/pse-core.yml') }}" | sha256sum | cut -d' ' -f1)
+          key=$(printf '%s\n' "$PSE_REV" "allocation_diagnostics=${{ inputs.allocation_diagnostics }}" "omni_mesa_patches=${{ inputs.omni_mesa_patches }}" "$(git -C "$RUNNER_TEMP/pse" submodule status)" \
+            "${{ hashFiles('scripts/pse-convert-check.sh', 'scripts/pse-output-cache.py', 'patches/pse/*.patch', 'patches/omni-station/*.patch', '.github/workflows/pse-core.yml') }}" | sha256sum | cut -d' ' -f1)
           echo "key=pse-public-output-v1-${RUNNER_OS}-${RUNNER_ARCH}-$key" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@v4
         id: outputs
@@ -198,14 +233,19 @@ jobs:
             docker/run.sh bash -c 'mkdir -p /build/build/eden/bin; cp /work/out-ci/eden-cli /build/build/eden/bin/eden-cli'
           fi
           rm -rf out
-          # Same call as ps4-switch-emu's README/packaging flow: a "00.xx" test version, base-PS4 identity (no PRO=1).
+          # Default for Orbis Switch: PS4 Pro identity (PRO=1 -> param.sfo ATTRIBUTE 0x00800000).
           set +e
-          docker/run.sh scripts/package-eden.sh 00.01 > "$GITHUB_WORKSPACE/ci-results/pse-pkg-build-log.txt" 2>&1
+          if [[ '${{ inputs.pro }}' == true ]]; then
+            docker/run.sh env PRO=1 scripts/package-eden.sh 00.01 > "$GITHUB_WORKSPACE/ci-results/pse-pkg-build-log.txt" 2>&1
+            expected='out/experimental/IV0000-SWEM00001_00-SWITCHEMU0000000-PRO.pkg'
+          else
+            docker/run.sh scripts/package-eden.sh 00.01 > "$GITHUB_WORKSPACE/ci-results/pse-pkg-build-log.txt" 2>&1
+            expected='out/IV0000-SWEM00001_00-SWITCHEMU0000000.pkg'
+          fi
           rc=$?
           set -e
           tail -n 40 "$GITHUB_WORKSPACE/ci-results/pse-pkg-build-log.txt"
           # A successful wrapper exit alone is not proof that it produced a PKG.
-          expected='out/IV0000-SWEM00001_00-SWITCHEMU0000000.pkg'
           if [[ "$rc" == 0 ]]; then
             # Packaging resolves floating converter inputs again. Never publish a
             # package unless its converted outputs match the inspected snapshot.
@@ -217,12 +257,15 @@ jobs:
           fi
           {
             echo "scope=package build for a console test; not a console result"
+            echo "pro=${{ inputs.pro }}"
+            echo "omni_mesa_patches=${{ inputs.omni_mesa_patches }}"
+            echo "expected_pkg=$expected"
             echo "package_script_exit=$rc"
-            for f in out/*.pkg; do
+            for f in out/*.pkg out/experimental/*.pkg; do
               [ -f "$f" ] || continue
               echo "$(basename "$f") size=$(stat -c %s "$f") sha256=$(sha256sum "$f" | cut -d' ' -f1) first8=$(od -An -tx1 -N8 "$f" | tr -d ' \n')"
             done
-            ls -la out 2>&1
+            ls -la out out/experimental 2>&1 || true
           } > "$GITHUB_WORKSPACE/ci-results/pse-pkg-manifest.txt"
           cat "$GITHUB_WORKSPACE/ci-results/pse-pkg-manifest.txt"
           exit "$rc"
@@ -238,6 +281,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: pse-core-pkg
-          path: ${{ runner.temp }}/pse/out/IV0000-SWEM00001_00-SWITCHEMU0000000.pkg
+          path: ${{ inputs.pro == true && format('{0}/pse/out/experimental/IV0000-SWEM00001_00-SWITCHEMU0000000-PRO.pkg', runner.temp) || format('{0}/pse/out/IV0000-SWEM00001_00-SWITCHEMU0000000.pkg', runner.temp) }}
           retention-days: 1
           if-no-files-found: error

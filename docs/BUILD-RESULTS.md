@@ -1,5 +1,17 @@
 # Hosted validation results
 
+## Baseline cache-only package build — run 51258618802 (fc35acb): PASS
+
+Requested cache-only packaging on `main` with `allocation_diagnostics=false`,
+`cache_only=true`, `package=true`. Completed in 3m46s with a verified cache hit
+and no emulator rebuild. Base-PS4 package `IV0000-SWEM00001_00-SWITCHEMU0000000.pkg`
+(61,643,280 bytes; artifact
+[17632335229](https://github.com/the-drk/orbis-switch/actions/runs/51258618802/artifacts/17632335229))
+and provenance artifact
+[17632335222](https://github.com/the-drk/orbis-switch/actions/runs/51258618802/artifacts/17632335222).
+Emitted Node.js 20 deprecation annotation for `actions/cache/restore@v4` and
+`actions/upload-artifact@v4`. Console execution unverified.
+
 ## Allocation diagnostic packaging — run 47055890704: PASS
 
 Requested cache-only packaging with `allocation_diagnostics=true`,

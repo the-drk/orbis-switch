@@ -73,3 +73,31 @@ diffed against Orbis Switch's pinned `ps4-switch-emu-core` commit
 5. **Desktop launcher preview/test harness** — `code/tools/ui-preview/` and
    `code/tools/menu-test/` (builds `status_screen.cpp` and `ps4_menu.cpp` on a
    desktop host with C++20 `clang++`).
+
+## PS4 Pro development preference
+
+Orbis Switch development now prefers **PS4 Pro (`PRO=1`)**:
+- `scripts/package-eden.sh` sets `param.sfo` `ATTRIBUTE 0x00800000` (enabling
+  Pro clocks: 2.13 GHz CPU vs 1.6 GHz base, plus Pro GPU/memory exposure).
+- Output path with `PRO=1` is
+  `out/experimental/IV0000-SWEM00001_00-SWITCHEMU0000000-PRO.pkg`.
+- In `/data/switch-emu/gpu-pro.txt` on console: `0` = base PS4 layout,
+  `1` = 4 SEs / 36 CUs (base raster), `2` = 4 SEs / 36 CUs + Pro raster setup
+  (lower the level if a GPU hang occurs).
+
+## Public repo check: *Super Mario Odyssey* & *Tears of the Kingdom*
+
+- **`niakw/ProsperoEden-Encore`** (updated Dec 23, 2026) — Currently focused on
+  Switch 2 / Ampere (`fc27/ns2`) and PS5; its recent changes are not directly
+  applicable to PS4 Pro Switch 1 emulation.
+- **Public user-side game mod repositories** (NOT bundled in Git, CI, or `.pkg`):
+  - `Fl4sh9174/Switch-Emulator-Ultrawide-FPS-Mods`
+  - `theboy181/switch-ptchtxt-mods`
+  - `ADEMOLA200/Switch-Emulator-Mod-Database`
+  These provide user-installed dynamic FPS / aspect-ratio / patchtxt mods.
+  On a CPU-bound PS4 Pro, dynamic FPS mods help keep game speed consistent
+  when running below 30/60 fps — they do not make the Jaguar CPU faster.
+  The biggest real FPS/stability levers remain emulator-side: PS4 Pro clocks
+  (`PRO=1`), `ac_ps4_drm-submit-lock.patch`, `mesa-ps4-vtx-align.patch`,
+  and follow-up ports of Omni-Station's chunked FS/ASTC and heap-trim fixes.
+

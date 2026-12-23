@@ -37,7 +37,7 @@ jobs:
       - name: Identify exact build inputs and installed tools
         id: cache-key
         env:
-          INPUT_HASH: ${{ hashFiles('scripts/ci-bootstrap.sh', 'scripts/ci-dependencies.sh', 'scripts/ci-core.sh', 'scripts/fetch-eden.sh', 'scripts/ci-build-cache.py', 'configure-eden.sh', 'toolchain/**', 'tools/**', 'frontend/**', 'patches/**', 'tests/flat_map_check.cpp', '.github/workflows/bootstrap.yml') }}
+          INPUT_HASH: ${{ hashFiles('scripts/ci-bootstrap.sh', 'scripts/ci-dependencies.sh', 'scripts/ci-core.sh', 'scripts/fetch-eden.sh', 'scripts/ci-build-cache.py', 'configure-eden.sh', 'toolchain/**', 'tools/env-build.sh', 'tools/make-menu-font.py', 'tools/ps4-cc.sh', 'tools/perl5/**', 'frontend/**', 'patches/eden/**', 'tests/flat_map_check.cpp', '.github/workflows/bootstrap.yml') }}
         shell: bash
         run: |
           set -euo pipefail

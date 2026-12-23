@@ -22,6 +22,12 @@ The PS4 Pro's CPU is a constrained x86-64 Jaguar design. Changes that save alloc
 | [Omni-Station](https://github.com/OlusenBg/Omni-Station) | PS4-oriented bounded filesystem reads, chunked ASTC array decode, submit-lock and memory-pressure work | Shares the PS4 Switch-emulator lineage. Exact core/source compatibility still must be checked before each port. |
 | [PS4 Switch Emu development notes](https://github.com/ps4-switch-emu/ps4-switch-emu/blob/main/docs/DEVELOPMENT.md) | Per-thread sampler, frame timing, GPU wait share, shader build counts, fastmem faults and benchmark runs | Directly applicable measurement approach. |
 
+## Existing game patch loader and TOTK timing mods
+
+The pinned Eden core already supports `.ips` and `.pchtxt` NSO patches through `PatchManager::CollectPatches` / `PatchNSO`, matching the patch to the running `main` NSO Build ID. On PS4, the mod root is `/data/switch-emu/load/<TITLE_ID>/`; the exact TOTK folder layout and version caveats are in [TOTK-GAME-PATCHES.md](TOTK-GAME-PATCHES.md). No new patch-loader code is needed.
+
+Public sources list 1.2.1 and 1.4.2 support in NX Optimizer, while the newer 1.4.3 dynamic 60 FPS kit is only validated on Linux/Ryujinx/RTX 4090. The latter is not a valid PS4 Pro recommendation. The first game-patch candidate should be a version-matched 30 FPS dynamic-timing patch, but it remains unselected until the user's exact update and `main` Build ID are known.
+
 ## What the TOTK game mods actually do
 
 FPS++ / Dynamic FPS modifies the game's own timing logic. Hitch detection and timestep smoothing can keep simulation speed more consistent when frame delivery varies, but they do not make the PS4 CPU execute more guest instructions per second. A 30 FPS cap and a 30 FPS game-speed patch are separate mechanisms.

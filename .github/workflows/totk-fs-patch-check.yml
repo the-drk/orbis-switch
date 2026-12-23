@@ -32,7 +32,7 @@ jobs:
           test "$(git -C core diff --name-only | sort | tr '\n' ' ')" = "src/core/hle/service/filesystem/fsp/fs_i_file.cpp src/core/hle/service/filesystem/fsp/fs_i_file.h src/core/hle/service/filesystem/fsp/fs_i_storage.cpp src/core/hle/service/filesystem/fsp/fs_i_storage.h "
           grep -q 'FsReadChunkedToGuest' core/src/core/hle/service/filesystem/fsp/fs_i_storage.h
           grep -q 'FsReadChunkedThreshold' core/src/core/hle/service/filesystem/fsp/fs_i_storage.h
-          grep -q 'Memory::WriteBlock' core/src/core/hle/service/filesystem/fsp/fs_i_storage.h
+          grep -q 'memory.WriteBlock' core/src/core/hle/service/filesystem/fsp/fs_i_storage.h
           grep -q 'IStorage::ReadChunked' core/src/core/hle/service/filesystem/fsp/fs_i_storage.cpp
           grep -q 'IFile::ReadChunked' core/src/core/hle/service/filesystem/fsp/fs_i_file.cpp
           grep -q 'fs-read-unchunked' core/src/core/hle/service/filesystem/fsp/fs_i_storage.cpp

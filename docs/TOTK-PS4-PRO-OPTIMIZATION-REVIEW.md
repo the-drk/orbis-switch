@@ -1,6 +1,6 @@
 # TOTK optimisation review for PS4 Pro
 
-**Status:** source audit complete. The first bounded-filesystem-read prototype was withdrawn after review showed that it targeted an older HLE IPC handler model rather than the pinned Eden CMIF typed-handler API. No TOTK-specific runtime patch is currently enabled. No gameplay or FPS result is claimed.
+**Status:** source audit complete. The bounded-filesystem-read prototype was withdrawn because it targeted the wrong HLE IPC handler model. A separate build-time ASTC chunked-decode patcher is now implemented against the pinned Eden texture-cache API and is opt-in (`totk_astc_chunked`, default off). It has passed source-application validation only; no PS4-target build or console result is claimed.
 
 ## Target and constraints
 
@@ -45,11 +45,13 @@ The initial prototype was removed from the build workflow and repository. It inc
 
 **Potential benefit if correctly ported:** lower peak transient allocation and less allocation pressure during large reads. This is a memory/stutter-risk improvement, not a measured FPS increase.
 
-## Not yet ported: chunked ASTC array decoding
+## Implemented as an opt-in build-time patch: chunked ASTC array decoding
 
 Omni-Station documents a TOTK ASTC array whose conversion can require roughly 169 MiB of decoded output plus roughly 162 MiB of staging storage when handled as one allocation. Its implementation divides conversion/upload into layer ranges of about 16 MiB.
 
-This is the next high-value candidate, but the implementation is not copied yet. The pinned core's `texture_cache.h` and `texture_cache_base.h` differ materially from Omni-Station's versions (the pinned files are shorter and lack the chunked-decode context and entry points). A safe port needs a narrow source comparison around:
+The port is implemented in `scripts/pse-apply-totk-astc-chunked.py`, which targets the pinned Eden core revision `68e15e05f5c3bc19d20bd09fb2f32ce4fecc2e9c`. It adapts Omni-Station's ASTC array split to the pinned core's older `AsyncDecodeContext` and texture-cache APIs. It adds per-part decode accounting, out-of-memory handling, cancellation when an image is deleted during asynchronous decode, and a per-part staging upload. The patch is applied only when the manual build input `totk_astc_chunked=true` is selected; it defaults off. On console, `/data/switch-emu/tex-astc-whole` disables the chunked path.
+
+The patcher has an automated exact-revision source-application check. That check does not compile C++, validate the `ConvertImage` layer offsets, or prove PS4 runtime behavior. Before enabling it by default, a PS4-target build and a controlled TOTK test must verify the following:
 
 1. ASTC format and image-layout validation;
 2. `UnswizzleImage` copy ranges and per-level/per-layer offsets;
@@ -64,8 +66,8 @@ The existing renderer must never upload partially decoded layers as a complete i
 
 | Priority | Candidate | Why it matters | Required gate |
 |---|---|---|---|
-| 1 | Bounded filesystem reads | Reduces peak temporary allocations during large reads | Source transformation, PS4-target compile, short-read/error tests, memory trace |
-| 2 | Chunked ASTC decode/upload | Avoids very large decoded and staging allocations | Exact layer/level equivalence, BC1/BC3/uncompressed tests, cancellation and OOM tests |
+| 1 | Chunked ASTC decode/upload | Avoids very large decoded and staging allocations | PS4-target compile; exact layer/level equivalence; BC1/BC3/uncompressed tests; cancellation and OOM tests |
+| 2 | Bounded filesystem reads (re-design required) | Could reduce peak temporary allocations during large reads | Re-implement through typed CMIF `OutBuffer` signatures; short-read/error tests; guest-memory coherency checks |
 | 3 | Texture deswizzle scheduling | Can overlap CPU decode work with other work | Measure available worker cores; synchronous fallback on low core budget; no render-thread starvation |
 | 4 | Shader/pipeline cache write batching | Reduces repeated disk writes and startup/play hitches | Verify cache format, atomic persistence, crash recovery and invalidation |
 | 5 | RADV submit/wait contention | Reduces lock hold time around GPU submission | Already staged as Omni-Station patches and wired behind `omni_mesa_patches`; validate on console |
@@ -92,7 +94,7 @@ Do not compare a cold shader-cache run against a warm-cache run. Change one feat
 ## Current claims and limitations
 
 - The initial filesystem-read prototype was withdrawn because its handler API did not match the pinned CMIF service layer.
-- No ASTC decoder change has been merged into the core.
+- ASTC chunked decoding is available as an opt-in build-time patcher; source application is checked, but PS4 compilation and runtime validation remain outstanding.
 - No FPS++ game-code patch has been imported.
 - No FPS gain, TOTK boot, playable state or console stability improvement is claimed.
 - Host compilation and static patch application do not establish console behavior.

@@ -22,6 +22,12 @@ The PS4 Pro's CPU is a constrained x86-64 Jaguar design. Changes that save alloc
 | [Omni-Station](https://github.com/OlusenBg/Omni-Station) | PS4-oriented bounded filesystem reads, chunked ASTC array decode, submit-lock and memory-pressure work | Shares the PS4 Switch-emulator lineage. Exact core/source compatibility still must be checked before each port. |
 | [PS4 Switch Emu development notes](https://github.com/ps4-switch-emu/ps4-switch-emu/blob/main/docs/DEVELOPMENT.md) | Per-thread sampler, frame timing, GPU wait share, shader build counts, fastmem faults and benchmark runs | Directly applicable measurement approach. |
 
+## TOTK 1.4.3 build-specific patch research
+
+The user's game version is 1.4.3. Public Dynamic 60 FPS v0.2.0 targets title `0100F2C0115B6000`, `main` Build ID `277178B7DBA1B6D4949A84778D4ABC58B31B34F5`, and an unmodified decompressed `main` SHA-256 of `1ff28d5d262419897f728f84e1954cefff95b14af645235e905d19f915ecf7d4`. It generates a full replacement `exefs/main`, not IPS/.pchtxt. The hook uses guest ARM generic timer registers, a 1/240–1/20 s timestep clamp, and 60 FPS-oriented cap patches. Its only reported gameplay validation is Linux x86-64 + repaired Ryujinx 1.3.3 + RTX 4090; below 20 FPS can slow gameplay, and several gameplay systems remain unvalidated. The PS4 ExeFS layering path can structurally load a `main` override, but Orbis Switch timer/JIT/cache/memory compatibility is unproven. Do not enable this patch on PS4 Pro until a PS4-specific build and runtime A/B test pass.
+
+[AurelioB/totk-android's 1.4.3 runtime patch](https://github.com/AurelioB/totk-android/blob/cf3053379d021fdb4f48402de8576cf42d1b665a/games/totk/runtime/game_patches_v143.c) is another useful source for SHA-256 guarded patch sites, but its Android-specific runtime integration is not portable as-is.
+
 ## Existing game patch loader and TOTK timing mods
 
 The pinned Eden core already supports `.ips` and `.pchtxt` NSO patches through `PatchManager::CollectPatches` / `PatchNSO`, matching the patch to the running `main` NSO Build ID. On PS4, the mod root is `/data/switch-emu/load/<TITLE_ID>/`; the exact TOTK folder layout and version caveats are in [TOTK-GAME-PATCHES.md](TOTK-GAME-PATCHES.md). No new patch-loader code is needed.

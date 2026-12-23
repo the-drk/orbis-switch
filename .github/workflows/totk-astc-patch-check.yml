@@ -36,8 +36,8 @@ jobs:
           grep -q 'parts_left' core/src/video_core/texture_cache/texture_cache.h
           grep -q 'async_decode_bytes' core/src/video_core/texture_cache/texture_cache.h
           grep -q 'cancelled' core/src/video_core/texture_cache/texture_cache.h
-          grep -q 'try_resize_destructive' core/src/video_core/texture_cache/texture_cache.h && exit 1 || true
-          grep -q 'PS4Mem::' core/src/video_core/texture_cache/texture_cache.h && exit 1 || true
+          if grep -q 'try_resize_destructive' core/src/video_core/texture_cache/texture_cache.h; then exit 1; fi
+          if grep -q 'PS4Mem::' core/src/video_core/texture_cache/texture_cache.h; then exit 1; fi
           grep -q 'tex-astc-whole' core/src/video_core/texture_cache/texture_cache.h
           echo 'PASS: ASTC patch applies cleanly to the exact pinned core and preserves required source invariants.'
           echo 'LIMIT: this is a source-application check, not a C++ build or PS4 runtime test.'

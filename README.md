@@ -61,7 +61,8 @@ See [TOTK PS4 Pro optimisation review](docs/TOTK-PS4-PRO-OPTIMIZATION-REVIEW.md)
   recompressed to BC3, about 16 MiB at a time. Expect slightly lower texture quality, textures that
   appear late and more CPU work. Switches in `/data/switch-emu/`: `astc-stock` (old behaviour),
   `astc-safe` (use it for any game), `skip-inner-invalidation` (unmeasured renderer hack, off by
-  default). The `totk_astc_chunked` option only has an effect with this background decoding.
+  default). The `totk_astc_chunked` option only has an effect with this background decoding. It is now on by default. Hosted compile passed in
+  [run 51505954217](https://github.com/the-drk/orbis-switch/actions/runs/51505954217).
 
 - **TOTK on PS4 Pro, two additions (nothing console-tested).**
   `patches/pse/0005-jit-cache-size-flag.patch`: put `64` in `/data/switch-emu/jit-cache-mb` to give

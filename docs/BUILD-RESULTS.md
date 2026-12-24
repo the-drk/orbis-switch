@@ -1,5 +1,10 @@
 # Hosted validation results
 
+## TOTK texture memory build — run 51505954217 (339035d): PASS
+
+Full compile with patches 0001, 0004, 0005, 0006, chunked ASTC on and the Omni-Station Mesa
+patches. No package, no console run.
+
 ## Core builds with patch 0005, without and with chunked ASTC: PASS
 
 Runs 51498601771 (`totk_astc_chunked=false`) and 51498625442 (`true`), both on `8c50a66`, full

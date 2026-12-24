@@ -55,6 +55,14 @@ See [TOTK PS4 Pro optimisation review](docs/TOTK-PS4-PRO-OPTIMIZATION-REVIEW.md)
 
 ## Pending validation
 
+- **TOTK texture memory (`patches/pse/0006-totk-safe-astc.patch`), not console-tested.** Your core
+  decoded ASTC textures on the GPU to uncompressed RGBA8. Omni-Station reports TOTK running out of
+  memory that way. For TOTK only, textures are now decoded on the CPU in the background and
+  recompressed to BC3, about 16 MiB at a time. Expect slightly lower texture quality, textures that
+  appear late and more CPU work. Switches in `/data/switch-emu/`: `astc-stock` (old behaviour),
+  `astc-safe` (use it for any game), `skip-inner-invalidation` (unmeasured renderer hack, off by
+  default). The `totk_astc_chunked` option only has an effect with this background decoding.
+
 - **TOTK on PS4 Pro, two additions (nothing console-tested).**
   `patches/pse/0005-jit-cache-size-flag.patch`: put `64` in `/data/switch-emu/jit-cache-mb` to give
   guest CPU cores 0-2 a 64 MiB translated-code cache (no file: unchanged). Reason: a BOTW trace

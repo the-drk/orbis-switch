@@ -85,6 +85,9 @@ jobs:
           # Runtime opt-in (/data/switch-emu/jit-cache-mb); no behaviour change without the file.
           git -C "$RUNNER_TEMP/pse/eden" apply --check "$GITHUB_WORKSPACE/patches/pse/0005-jit-cache-size-flag.patch"
           git -C "$RUNNER_TEMP/pse/eden" apply "$GITHUB_WORKSPACE/patches/pse/0005-jit-cache-size-flag.patch"
+          # TOTK only by default: background ASTC decode to BC3, converted in ~16 MiB batches.
+          git -C "$RUNNER_TEMP/pse/eden" apply --check "$GITHUB_WORKSPACE/patches/pse/0006-totk-safe-astc.patch"
+          git -C "$RUNNER_TEMP/pse/eden" apply "$GITHUB_WORKSPACE/patches/pse/0006-totk-safe-astc.patch"
           if [[ '${{ inputs.omni_mesa_patches }}' == true ]]; then
             cp "$GITHUB_WORKSPACE/patches/omni-station/ac_ps4_drm-submit-lock.patch" "$RUNNER_TEMP/pse/patches/"
             cp "$GITHUB_WORKSPACE/patches/omni-station/mesa-ps4-vtx-align.patch" "$RUNNER_TEMP/pse/patches/"
@@ -113,6 +116,7 @@ jobs:
               sha256sum patches/pse/0004-fs-read-chunked.patch
             fi
             sha256sum patches/pse/0005-jit-cache-size-flag.patch
+            sha256sum patches/pse/0006-totk-safe-astc.patch
             echo 'omni_mesa_patches=${{ inputs.omni_mesa_patches }}'
             if [[ '${{ inputs.omni_mesa_patches }}' == true ]]; then
               sha256sum patches/omni-station/ac_ps4_drm-submit-lock.patch patches/omni-station/mesa-ps4-vtx-align.patch

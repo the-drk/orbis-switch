@@ -26,7 +26,7 @@ jobs:
           cd "$RUNNER_TEMP/core"
           git fetch -q --depth 1 https://github.com/ps4-switch-emu/ps4-switch-emu-core.git 68e15e05f5c3bc19d20bd09fb2f32ce4fecc2e9c
           git checkout -q --detach FETCH_HEAD
-          for p in 0001-initialize-channel-state 0004-fs-read-chunked 0005-jit-cache-size-flag; do
+          for p in 0001-initialize-channel-state 0004-fs-read-chunked 0005-jit-cache-size-flag 0006-totk-safe-astc; do
             git apply --check "$GITHUB_WORKSPACE/patches/pse/$p.patch"
             git apply "$GITHUB_WORKSPACE/patches/pse/$p.patch"
           done

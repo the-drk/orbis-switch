@@ -1,0 +1,91 @@
+diff --git a/src/video_core/texture_cache/util.cpp b/src/video_core/texture_cache/util.cpp
+index e55d075..def2c83 100644
+--- a/src/video_core/texture_cache/util.cpp
++++ b/src/video_core/texture_cache/util.cpp
+@@ -960,24 +960,32 @@ void ConvertImage(std::span<const u8> input, const ImageInfo& info, std::span<u8
+                                       : Tegra::Texture::BCN::CompressBC3;
+             const auto bpp_div = recompression_setting == Settings::AstcRecompression::Bc1 ? 2 : 1;
+ 
+-            const u32 plane_dim = copy.image_extent.width * copy.image_extent.height;
+-            const u32 level_size = plane_dim * copy.image_extent.depth *
+-                                   copy.image_subresource.num_layers *
+-                                   BytesPerBlock(PixelFormat::A8B8G8R8_UNORM);
+-            decode_scratch.resize_destructive(level_size);
+-
+-            Tegra::Texture::ASTC::Decompress(
+-                input_offset, copy.image_extent.width, copy.image_extent.height,
+-                copy.image_subresource.num_layers * copy.image_extent.depth, tile_size.width,
+-                tile_size.height, decode_scratch);
+-
+-            compress(decode_scratch, copy.image_extent.width, copy.image_extent.height,
+-                     copy.image_subresource.num_layers * copy.image_extent.depth,
+-                     output.subspan(output_offset));
+-
+             const u32 aligned_plane_dim = Common::AlignUp(copy.image_extent.width, 4) *
+                                           Common::AlignUp(copy.image_extent.height, 4);
+ 
++            // Orbis Switch (from Omni-Station by Olusen_Bg, GPL-3.0-or-later): convert about 16 MiB
++            // of slices (layers, depth) at a time. One RGBA8 scratch for a whole level of a big
++            // array texture can be hundreds of MiB. ASTC and BCn slices are both stored in order.
++            const u32 slices = copy.image_subresource.num_layers * copy.image_extent.depth;
++            const size_t slice_rgba = size_t(copy.image_extent.width) * copy.image_extent.height *
++                                      BytesPerBlock(PixelFormat::A8B8G8R8_UNORM);
++            const size_t slice_astc =
++                size_t(Common::DivCeil(copy.image_extent.width, tile_size.width)) *
++                Common::DivCeil(copy.image_extent.height, tile_size.height) * 16;
++            const size_t slice_bcn = aligned_plane_dim / bpp_div;
++            const u32 batch = static_cast<u32>(std::clamp<size_t>(
++                (size_t(16) << 20) / std::max<size_t>(slice_rgba, 1), 1, std::max<u32>(slices, 1)));
++            decode_scratch.resize_destructive(slice_rgba * batch);
++            for (u32 first = 0; first < slices; first += batch) {
++                const u32 count = std::min(batch, slices - first);
++                const std::span<u8> scratch(decode_scratch.data(), slice_rgba * count);
++                Tegra::Texture::ASTC::Decompress(
++                    input_offset.subspan(first * slice_astc), copy.image_extent.width,
++                    copy.image_extent.height, count, tile_size.width, tile_size.height, scratch);
++                compress(scratch, copy.image_extent.width, copy.image_extent.height, count,
++                         output.subspan(output_offset + first * slice_bcn));
++            }
++
+             copy.buffer_size =
+                 (aligned_plane_dim * copy.image_extent.depth * copy.image_subresource.num_layers) /
+                 bpp_div;
+diff --git a/src/yuzu_cmd/yuzu.cpp b/src/yuzu_cmd/yuzu.cpp
+index 90f93bf..6089bfa 100644
+--- a/src/yuzu_cmd/yuzu.cpp
++++ b/src/yuzu_cmd/yuzu.cpp
+@@ -1093,6 +1093,34 @@ extern "C" SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
+     Service::AM::FrontendAppletParameters load_parameters{
+         .applet_id = Service::AM::AppletId::Application,
+     };
++#ifdef __OPENORBIS__
++    // Orbis Switch: texture memory settings for TOTK, set before the renderer exists. The PS4 GPU
++    // has no ASTC. Stock here is GPU decode to RGBA8; Omni-Station (Olusen_Bg) reports TOTK running
++    // out of memory that way, so TOTK gets background CPU decode and BC3 (slightly lower texture
++    // quality, more CPU work). Flag files in /data/switch-emu/: astc-safe forces this for any game,
++    // astc-stock turns it off. Both values are set every run because the saved config keeps them.
++    {
++        u64 orbis_program_id = 0;
++        if (const auto file = state->system.GetFilesystem()->OpenFile(filepath, FileSys::OpenMode::Read)) {
++            if (const auto loader = Loader::GetLoader(state->system, file))
++                loader->ReadProgramId(orbis_program_id);
++        }
++        struct stat st;
++        const bool safe = stat("/data/switch-emu/astc-stock", &st) != 0 &&
++                          (orbis_program_id == 0x0100F2C0115B6000ULL ||
++                           stat("/data/switch-emu/astc-safe", &st) == 0);
++        Settings::values.accelerate_astc.SetValue(safe ? Settings::AstcDecodeMode::CpuAsynchronous
++                                                       : Settings::values.accelerate_astc.GetDefault());
++        Settings::values.astc_recompression.SetValue(safe ? Settings::AstcRecompression::Bc3
++                                                          : Settings::values.astc_recompression.GetDefault());
++        // skip-inner-invalidation: Eden's renderer hack, off unless the file exists. Unmeasured
++        // here; it can cause visual errors or crashes.
++        Settings::values.skip_cpu_inner_invalidation.SetValue(
++            stat("/data/switch-emu/skip-inner-invalidation", &st) == 0);
++        PS4_TRACE("main: program {:016X}, safe ASTC {}, skip inner invalidation {}", orbis_program_id, safe,
++                  Settings::values.skip_cpu_inner_invalidation.GetValue());
++    }
++#endif
+     PS4_TRACE("main: loading game");
+     PS4_STAGE("Loading {}", filepath);
+     const Core::SystemResultStatus load_result = state->system.Load(*state->emu_window, filepath, load_parameters);

@@ -1,5 +1,11 @@
 # Hosted validation results
 
+## TOTK PS4 Pro patch check — run 51497552260 (ad0a3cd): PASS
+
+Timing hook tests in an ARM64 CPU simulator passed, and patches 0001, 0004 and 0005 applied in
+order to the pinned core. No emulator compile (patch 0005 is **not yet compiled**), no game files,
+no console run.
+
 ## PS4 Pro + Omni-Station Mesa/DRM build — run 51410110503 (7b2408a): PASS
 
 Full rebuild on `main` with `pro=true` (`PRO=1`, `ATTRIBUTE 0x00800000`),

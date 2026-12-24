@@ -1,0 +1,53 @@
+diff --git a/src/core/arm/dynarmic/arm_dynarmic_64.cpp b/src/core/arm/dynarmic/arm_dynarmic_64.cpp
+index ef55ea9..b933daa 100644
+--- a/src/core/arm/dynarmic/arm_dynarmic_64.cpp
++++ b/src/core/arm/dynarmic/arm_dynarmic_64.cpp
+@@ -19,6 +19,10 @@
+ #include "core/arm/dynarmic/dynarmic_exclusive_monitor.h"
+ #include "core/core_timing.h"
+ #include "core/hle/kernel/k_process.h"
++#ifdef __OPENORBIS__
++#include <sys/mman.h>
++extern "C" int32_t sceKernelAvailableFlexibleMemorySize(size_t* size); // libkernel
++#endif
+ 
+ namespace Core {
+ 
+@@ -395,6 +399,37 @@ void ArmDynarmic64::MakeJit(Common::PageTable* page_table, std::size_t address_s
+         config.code_cache_size = std::uint32_t(8_MiB);
+     }
+ 
++#if defined(__OPENORBIS__)
++    // Orbis Switch, opt-in: /data/switch-emu/jit-cache-mb holds a size in MiB (32-64) for the code
++    // caches of guest cores 0-2. No file: sizes above are unchanged. The size is only used if it can
++    // be mapped with 288 MiB of flexible memory still free (check idea from Omni-Station by
++    // Olusen_Bg, GPL-3.0-or-later). A bigger cache also needs more heap for its bookkeeping.
++    if (page_table && m_core_index <= 2) {
++        unsigned mib = 0;
++        if (FILE* f = std::fopen("/data/switch-emu/jit-cache-mb", "r")) {
++            if (std::fscanf(f, "%u", &mib) != 1)
++                mib = 0;
++            std::fclose(f);
++        }
++        if (mib >= 32 && mib <= 64) {
++            const std::size_t bytes = std::size_t(mib) << 20;
++            std::size_t free_bytes = 0;
++            bool fits = false;
++            void* probe = mmap(nullptr, bytes, PROT_READ | PROT_WRITE | PROT_EXEC,
++                               MAP_ANON | MAP_PRIVATE, -1, 0);
++            if (probe != MAP_FAILED) {
++                fits = sceKernelAvailableFlexibleMemorySize(&free_bytes) == 0 &&
++                       free_bytes >= (std::size_t(288) << 20);
++                munmap(probe, bytes);
++            }
++            if (fits)
++                config.code_cache_size = std::uint32_t(bytes);
++            LOG_WARNING(Core_ARM, "jit-cache-mb: core {} asked {} MiB, using {} MiB ({} MiB flexible free)",
++                        m_core_index, mib, config.code_cache_size >> 20, free_bytes >> 20);
++        }
++    }
++#endif
++
+     switch (Settings::values.cpu_accuracy.GetValue()) {
+     // Debug mode
+     case Settings::CpuAccuracy::Debugging:

@@ -76,6 +76,11 @@ Do not apply the 60 FPS kit or the Android runtime patch to the PS4 Pro build ye
 4. Keep resolution, LOD, shadows and other visual mods separate from timing patches so regressions can be isolated.
 5. Back up the save before testing. Disable the patch folder to roll back.
 
+## 30 FPS timing tool for 1.4.3
+
+[`tools/totk/`](../tools/totk/README.md) now builds a private `exefs/main` from the user's own dump,
+keeping the 30 FPS cap. It is untested with the game.
+
 ## What is not bundled
 
 Orbis Switch does not bundle game executables, keys, firmware, save data, or generated game-specific NSO patches. The user supplies a legally obtained patch file for their own game build. No game-specific patch has been activated by default.

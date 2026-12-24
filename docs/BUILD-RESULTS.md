@@ -1,5 +1,10 @@
 # Hosted validation results
 
+## Core builds with patch 0005, without and with chunked ASTC: PASS
+
+Runs 51498601771 (`totk_astc_chunked=false`) and 51498625442 (`true`), both on `8c50a66`, full
+compile, no package. First PS4 compile of patch 0005 and of the chunked ASTC patcher. No console run.
+
 ## TOTK PS4 Pro patch check — run 51497552260 (ad0a3cd): PASS
 
 Timing hook tests in an ARM64 CPU simulator passed, and patches 0001, 0004 and 0005 applied in

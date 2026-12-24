@@ -29,9 +29,9 @@ on:
         type: boolean
         default: false
       totk_astc_chunked:
-        description: Apply opt-in chunked ASTC array decoding for large TOTK textures
+        description: Chunked ASTC array decoding for large TOTK textures (console off switch tex-astc-whole)
         type: boolean
-        default: false
+        default: true
       omni_mesa_patches:
         description: Apply Omni-Station Mesa/DRM patches (submit-lock + GFX7 vertex align)
         type: boolean

@@ -1,0 +1,332 @@
+From: Orbis Switch (adapted from Omni-Station by Olusen_Bg)
+Subject: Enable Dynarmic reg-to-reg spills and dirty_locs tracking for Jaguar CPU
+
+Avoids stack spill/reload store-forwarding stalls by moving evicted live
+values into free GPR/XMM registers (preferring callee-saved), and skips
+scanning all ~96 host locations in EndOfAllocScope via a dirty bitset.
+Opt-out: /data/switch-emu/jit-stack-spill
+Attribution: Omni-Station by Olusen_Bg (https://github.com/OlusenBg/Omni-Station)
+License: GPL-3.0-or-later
+
+diff --git a/src/dynarmic/src/dynarmic/common/ps4_codegen_flags.h b/src/dynarmic/src/dynarmic/common/ps4_codegen_flags.h
+new file mode 100644
+--- /dev/null
++++ b/src/dynarmic/src/dynarmic/common/ps4_codegen_flags.h
+@@ -0,0 +1,89 @@
++// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
++// SPDX-License-Identifier: GPL-3.0-or-later
++
++// 1.0.0 groundwork (PS4 build): x86 code generation changes that remove overhead without changing
++// what the generated code computes. Both are ON by default; each has an opt-out, read once per
++// process (when the first JIT compiles a block):
++//
++// - Register-to-register spills (backend/x64/reg_alloc.cpp SpillRegister). When an emitter needs a
++//   specific host register (RAX for LAHF/SETO flag capture, RCX for shifts, RDX/RAX for MUL/DIV,
++//   the ABI registers of a call) and a live value sits in it, the value used to be stored to the
++//   stack spill area and loaded back at its next use, even with free registers available. Now it
++//   moves to a free register of the same kind first (callee-saved ones preferred, so a host call
++//   doesn't move it again); the stack is the last resort as before. Only with
++//   OptimizationFlag::HostRegisterLocality (the PS4 default).
++//   Opt-out: /data/switch-emu/jit-stack-spill (PC: EDEN_JIT_STACK_SPILL=1).
++//
++// - Shorter inline page-table lookup (backend/x64/emit_x64_memory.h EmitVAddrLookup), the path
++//   every guest access takes in blocks compiled without fastmem. The page index is scaled in the
++//   addressing mode (one SHL less), and with page_table_sign_extension the attribute mask is
++//   applied after the sign extension as a 32-bit immediate (no 10-byte MOVABS of the mask, no
++//   temporary). The resulting pointer and the null check are bit-for-bit the same.
++//   Opt-out: /data/switch-emu/jit-old-ptlookup (PC: EDEN_JIT_OLD_PTLOOKUP=1).
++//
++// - 0.3.0: W-register writes without re-zero-extension (backend/x64/a64_emit_x64.cpp EmitA64SetW).
++//   Storing a W register stored the value's 64-bit host register after a copy (when the value was
++//   still live) and a `mov r32, r32` to clear bits 32-63. When the value comes from an emitter whose
++//   last write to its register is a 32-bit operation (x86 then zeroes bits 32-63: 32-bit add/sub/
++//   and/or/xor/lea, movzx, a 32-bit load - see IsZeroExtendedGpr32 in a64_emit_x64.cpp) and every
++//   register-allocator move of a 32-bit value is a 32-bit or full-width move, the register is
++//   already zero above bit 31: it is stored as it is. Two fewer ops per such W write.
++//   Opt-out: /data/switch-emu/jit-old-setw (PC: EDEN_JIT_OLD_SETW=1).
++
++#pragma once
++
++#include <cstdint>
++#include <cstdlib>
++#include <sys/stat.h>
++
++namespace Dynarmic {
++
++namespace detail {
++inline bool PS4CodegenOptOut([[maybe_unused]] const char* flag_file, [[maybe_unused]] const char* env) {
++#ifdef __OPENORBIS__
++    struct stat st;
++    return stat(flag_file, &st) == 0;
++#else
++    return std::getenv(env) != nullptr;
++#endif
++}
++}  // namespace detail
++
++inline bool CodegenRegisterSpills() {
++    static const bool on = !detail::PS4CodegenOptOut("/data/switch-emu/jit-stack-spill", "EDEN_JIT_STACK_SPILL");
++    return on;
++}
++
++inline bool CodegenShortPageTableLookup() {
++    static const bool on = !detail::PS4CodegenOptOut("/data/switch-emu/jit-old-ptlookup", "EDEN_JIT_OLD_PTLOOKUP");
++    return on;
++}
++
++inline bool CodegenSetWWithoutZeroExtend() {
++    static const bool on = !detail::PS4CodegenOptOut("/data/switch-emu/jit-old-setw", "EDEN_JIT_OLD_SETW");
++    return on;
++}
++
++// 0.5.0 (agent U): guest-PC markers for the sampling profiler (research/guest-functions-0.5.0.md).
++// Every A64 block is preceded by 16 bytes that are never executed: `jmp $+16` (EB 0E), the tag
++// "PS4GPC" and the block's guest PC. The profiler (externals/ps4sup/sampler.cpp) walks back from a
++// sampled JIT address to the nearest marker (16-byte aligned, right before the entry point) and so
++// knows the guest block, and from it the guest function, of every JIT sample - also after the ring
++// cache reused the code. Costs 16 bytes of code cache per block, nothing at run time.
++// On with the profiler: /data/switch-emu/profile present and /data/switch-emu/profile-no-guest absent
++// (read once per process). PC/host tests: EDEN_JIT_GUEST_MARKERS=1.
++inline constexpr std::uint64_t kGuestMarkerMagic = 0x4350473453500EEBull; // EB 0E 'P' 'S' '4' 'G' 'P' 'C'
++
++inline bool CodegenGuestMarkers() {
++#ifdef __OPENORBIS__
++    static const bool on = [] {
++        struct stat st;
++        return stat("/data/switch-emu/profile", &st) == 0 && stat("/data/switch-emu/profile-guest", &st) == 0; // 0.5.0: opt-in (suspected Pico Park hang)
++    }();
++#else
++    static const bool on = std::getenv("EDEN_JIT_GUEST_MARKERS") != nullptr;
++#endif
++    return on;
++}
++
++}  // namespace Dynarmic
+--- a/src/dynarmic/src/dynarmic/backend/x64/reg_alloc.h
++++ b/src/dynarmic/src/dynarmic/backend/x64/reg_alloc.h
+@@ -9,6 +9,11 @@
+ #pragma once
+ 
+ #include <array>
++#include <bit>
++#ifdef DYNARMIC_VERIFY_REGALLOC_DIRTY
++#include <cstdio>
++#include <cstdlib>
++#endif
+ #include <functional>
+ #include <optional>
+ 
+@@ -143,6 +148,9 @@
+ 
+     /// OptimizationFlag::HostRegisterLocality: scratch copies of live values go into free registers.
+     bool scratch_into_free_registers = false;
++    /// PS4 (common/ps4_codegen_flags.h): a value pushed out of a register an emitter needs goes to a
++    /// free register of the same kind before the stack spill area.
++    bool spill_into_free_registers = false;
+ 
+     ArgumentInfo GetArgumentInfo(const IR::Inst* inst) noexcept;
+     void RegisterPseudoOperation(const IR::Inst* inst) noexcept;
+@@ -203,9 +211,38 @@
+     void AllocStackSpace(BlockOfCode& code, const size_t stack_space) noexcept;
+     void ReleaseStackSpace(BlockOfCode& code, const size_t stack_space) noexcept;
+ 
++    /// Releases every host location touched since the last call. Only those can have state
++    /// for ReleaseAll to clear: ReleaseAll leaves a location in a state where a second call is a
++    /// no-op, and every change to a location goes through the non-const LocInfo(), which marks it.
++    /// Same result as calling ReleaseAll on all of them (the old loop), without scanning ~96 locations
++    /// after every IR instruction.
+     inline void EndOfAllocScope() noexcept {
+-        for (auto& iter : hostloc_info)
+-            iter.ReleaseAll();
++#ifdef DYNARMIC_VERIFY_REGALLOC_DIRTY
++        // Test builds only: every location not marked must be one ReleaseAll would leave unchanged.
++        for (size_t i = 0; i < hostloc_info.size(); ++i) {
++            if (dirty_locs[i >> 6] & (u64(1) << (i & 63)))
++                continue;
++            HostLocInfo copy = hostloc_info[i];
++            copy.ReleaseAll();
++            const HostLocInfo& o = hostloc_info[i];
++            if (copy.values != o.values || copy.total_uses != o.total_uses || copy.accumulated_uses != o.accumulated_uses
++                || copy.current_references != o.current_references || copy.is_being_used_count != o.is_being_used_count
++                || copy.lru_counter != o.lru_counter || copy.max_bit_width != o.max_bit_width
++                || copy.is_scratch != o.is_scratch || copy.is_set_last_use != o.is_set_last_use) {
++                std::fprintf(stderr, "regalloc dirty-set: location %zu changed without being marked\n", i);
++                std::abort();
++            }
++        }
++#endif
++        for (size_t w = 0; w < dirty_locs.size(); ++w) {
++            u64 bits = dirty_locs[w];
++            dirty_locs[w] = 0;
++            while (bits) {
++                const size_t i = w * 64 + size_t(std::countr_zero(bits));
++                bits &= bits - 1;
++                hostloc_info[i].ReleaseAll();
++            }
++        }
+     }
+     inline void AssertNoMoreUses() noexcept {
+         ASSERT(std::all_of(hostloc_info.begin(), hostloc_info.end(), [](const auto& i) noexcept { return i.IsEmpty(); }));
+@@ -235,10 +272,13 @@
+ 
+     void SpillRegister(BlockOfCode& code, HostLoc loc) noexcept;
+     HostLoc FindFreeSpill(bool is_xmm) const noexcept;
++    std::optional<HostLoc> FindFreeSpillRegister(HostLoc loc) const noexcept;
+ 
+     inline HostLocInfo& LocInfo(const HostLoc loc) noexcept {
+         DEBUG_ASSERT(loc != HostLoc::RSP && loc != ABI_JIT_PTR);
+-        return hostloc_info[size_t(loc)];
++        const size_t i = size_t(loc);
++        dirty_locs[i >> 6] |= u64(1) << (i & 63);  // may be changed: EndOfAllocScope must release it
++        return hostloc_info[i];
+     }
+     inline const HostLocInfo& LocInfo(const HostLoc loc) const noexcept {
+         DEBUG_ASSERT(loc != HostLoc::RSP && loc != ABI_JIT_PTR);
+@@ -250,7 +290,10 @@
+ 
+ //data
+     alignas(64) std::array<HostLocInfo, NonSpillHostLocCount + SpillCount> hostloc_info;
++    // Locations handed out by the non-const LocInfo() since the last EndOfAllocScope (one bit each).
++    std::array<u64, (NonSpillHostLocCount + SpillCount + 63) / 64> dirty_locs{};
+     std::bitset<32> gpr_order;
++    bool in_host_call = false;  ///< HostCall is clearing the caller-saved registers
+     std::bitset<32> xmm_order;
+     size_t reserved_stack_space = 0;
+ };
+--- a/src/dynarmic/src/dynarmic/backend/x64/reg_alloc.cpp
++++ b/src/dynarmic/src/dynarmic/backend/x64/reg_alloc.cpp
+@@ -209,7 +209,7 @@
+ }
+ 
+ void RegAlloc::RegisterPseudoOperation(const IR::Inst* inst) noexcept {
+-    ASSERT(IsValueLive(inst) || !inst->HasUses());
++    ASSERT(!inst->HasUses() || IsValueLive(inst));  // cheap test first: skips the scan for unused values
+     for (size_t i = 0; i < inst->NumArgs(); i++) {
+         auto const arg = inst->GetArg(i);
+         if (!arg.IsImmediate() && !IsValuelessType(arg.GetType())) {
+@@ -349,6 +349,9 @@
+         return ret;
+     }();
+ 
++    // Values pushed out of caller-saved registers below must not land in another caller-saved
++    // register (it would be cleared next): SpillRegister then takes callee-saved ones or the stack.
++    in_host_call = true;
+     ScratchGpr(code, ABI_RETURN);
+     if (result_def)
+         DefineValueImpl(code, result_def, ABI_RETURN);
+@@ -367,6 +370,7 @@
+             LocInfo(HostLoc(i)).WriteLock();
+         }
+     }
++    in_host_call = false;
+     for (size_t i = 0; i < args.size(); i++) {
+         if (args[i] && !args[i]->get().IsVoid()) {
+             // LLVM puts the burden of zero-extension of 8 and 16 bit values on the caller instead of the callee
+@@ -475,20 +479,23 @@
+ }
+ 
+ void RegAlloc::DefineValueImpl(BlockOfCode& code, IR::Inst* def_inst, HostLoc host_loc) noexcept {
+-    ASSERT(!ValueLocation(def_inst) && "def_inst has already been defined");
++    // 0.1.9: these two full ValueLocation scans (O(96) each) doubled the cost of every definition;
++    // debug builds only now.
++    DEBUG_ASSERT(!ValueLocation(def_inst) && "def_inst has already been defined");
+     LocInfo(host_loc).AddValue(host_loc, def_inst);
+-    ASSERT(*ValueLocation(def_inst) == host_loc);
++    DEBUG_ASSERT(*ValueLocation(def_inst) == host_loc);
+ }
+ 
+ void RegAlloc::DefineValueImpl(BlockOfCode& code, IR::Inst* def_inst, const IR::Value& use_inst) noexcept {
+-    ASSERT(!ValueLocation(def_inst) && "def_inst has already been defined");
++    DEBUG_ASSERT(!ValueLocation(def_inst) && "def_inst has already been defined");
+     if (use_inst.IsImmediate()) {
+         const HostLoc location = ScratchImpl(code, gpr_order);
+         DefineValueImpl(code, def_inst, location);
+         LoadImmediate(code, use_inst, location);
+     } else {
+-        ASSERT(ValueLocation(use_inst.GetInst()) && "use_inst must already be defined");
+-        const HostLoc location = *ValueLocation(use_inst.GetInst());
++        const auto use_location = ValueLocation(use_inst.GetInst());  // one scan instead of two
++        ASSERT(use_location && "use_inst must already be defined");
++        const HostLoc location = *use_location;
+         DefineValueImpl(code, def_inst, location);
+     }
+ }
+@@ -533,8 +540,42 @@
+     ASSERT(HostLocIsRegister(loc) && "Only registers can be spilled");
+     ASSERT(!LocInfo(loc).IsEmpty() && "There is no need to spill unoccupied registers");
+     ASSERT(!LocInfo(loc).IsLocked() && "Registers that have been allocated must not be spilt");
++    if (spill_into_free_registers) {
++        // A register-to-register move instead of a store now and a store-forwarded load at the
++        // next use (Jaguar: no move elimination, but a reg-reg MOV is 1 cycle and uses no AGU).
++        if (const auto free_reg = FindFreeSpillRegister(loc)) {
++            Move(code, *free_reg, loc);
++            return;
++        }
++    }
+     auto const new_loc = FindFreeSpill(HostLocIsXMM(loc));
+     Move(code, new_loc, loc);
++}
++
++std::optional<HostLoc> RegAlloc::FindFreeSpillRegister(HostLoc loc) const noexcept {
++    // Same kind only (GPR->GPR, XMM->XMM), only registers this allocator hands out (gpr_order /
++    // xmm_order, so never a reserved one such as r13/r14/r15 or xmm0-2), never one that is locked
++    // (a scratch of the current instruction is locked and empty). Callee-saved registers first:
++    // they survive host calls and are rarely asked for by name. While HostCall clears the
++    // caller-saved registers, only callee-saved ones qualify.
++    const bool is_xmm = HostLocIsXMM(loc);
++    const std::bitset<32> order = is_xmm ? xmm_order : gpr_order;
++    std::optional<HostLoc> caller_saved;
++    for (size_t i = 0; i < order.size(); ++i) {
++        if (!order.test(i))
++            continue;
++        const auto candidate = HostLoc(i);
++        if (candidate == loc || candidate == HostLoc::RBP || candidate == HostLoc::RSP
++            || (candidate >= HostLoc::R13 && candidate <= HostLoc::R15))
++            continue;
++        if (HostLocIsXMM(candidate) != is_xmm || !LocInfo(candidate).IsEmpty())
++            continue;
++        if (!ABI_ALL_CALLER_SAVE.test(i))
++            return candidate;
++        if (!caller_saved && !in_host_call)
++            caller_saved = candidate;
++    }
++    return caller_saved;
+ }
+ 
+ HostLoc RegAlloc::FindFreeSpill(bool is_xmm) const noexcept {
+--- a/src/dynarmic/src/dynarmic/backend/x64/a64_emit_x64.cpp
++++ b/src/dynarmic/src/dynarmic/backend/x64/a64_emit_x64.cpp
+@@ -23,6 +23,7 @@
+ #include "dynarmic/backend/x64/block_of_code.h"
+ #include "dynarmic/backend/x64/devirtualize.h"
+ #include "dynarmic/backend/x64/emit_x64.h"
++#include "dynarmic/common/ps4_codegen_flags.h"
+ #include "dynarmic/backend/x64/nzcv_util.h"
+ #include "dynarmic/backend/x64/perf_map.h"
+ #include "dynarmic/backend/x64/stack_layout.h"
+@@ -121,6 +122,7 @@
+         return gprs;
+     }(), any_xmm};
+     reg_alloc.scratch_into_free_registers = conf.HasOptimization(OptimizationFlag::HostRegisterLocality);
++    reg_alloc.spill_into_free_registers = conf.HasOptimization(OptimizationFlag::HostRegisterLocality) && CodegenRegisterSpills();
+ 
+     A64EmitContext ctx{conf, reg_alloc, block, shared_labels};
+ 
+--- a/src/dynarmic/src/dynarmic/backend/x64/a32_emit_x64.cpp
++++ b/src/dynarmic/src/dynarmic/backend/x64/a32_emit_x64.cpp
+@@ -24,6 +24,7 @@
+ #include "dynarmic/backend/x64/block_of_code.h"
+ #include "dynarmic/backend/x64/devirtualize.h"
+ #include "dynarmic/backend/x64/emit_x64.h"
++#include "dynarmic/common/ps4_codegen_flags.h"
+ #include "dynarmic/backend/x64/nzcv_util.h"
+ #include "dynarmic/backend/x64/perf_map.h"
+ #include "dynarmic/backend/x64/stack_layout.h"
+@@ -112,6 +113,7 @@
+         return gprs;
+     }(), any_xmm);
+     reg_alloc.scratch_into_free_registers = conf.HasOptimization(OptimizationFlag::HostRegisterLocality);
++    reg_alloc.spill_into_free_registers = conf.HasOptimization(OptimizationFlag::HostRegisterLocality) && CodegenRegisterSpills();
+ 
+     A32EmitContext ctx{conf, reg_alloc, block, shared_labels};
+ 

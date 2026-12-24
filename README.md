@@ -72,6 +72,21 @@ See [TOTK PS4 Pro optimisation review](docs/TOTK-PS4-PRO-OPTIMIZATION-REVIEW.md)
   [`tools/totk/`](tools/totk/README.md): a 1.4.3 timing patch that keeps the 30 FPS cap and reduces
   low-frame-rate slow motion; it does not raise the frame rate. Related port Omni-Station reports
   TOTK at about 8-10 fps, so do not expect it to be playable.
+- **Dynarmic TotK/Jaguar patches (`0007-dynarmic-sharded-fastmem-map.patch`,
+  `0008-dynarmic-jaguar-codegen.patch`)** adapted from
+  [Omni-Station by Olusen_Bg](https://github.com/OlusenBg/Omni-Station): passed
+  exact `git apply --check` together with `0004-fs-read-chunked.patch` against
+  pinned `ps4-switch-emu-core` (`68e15e0`). Targets the `std::bad_alloc` seen in
+  TotK console logs (by sharding `fastmem_patch_info` into 64 maps) and weak-CPU
+  Jaguar throughput (register-to-register spills + `dirty_locs`). Wired as
+  default-on inputs in `pse-core.yml`; hosted build and console testing pending.
+
+- **Combined PS4 Pro build ([run 51418189951](https://github.com/the-drk/orbis-switch/actions/runs/51418189951)):**
+  `PRO=1`, `omni_mesa_patches`, `totk_astc_chunked`, and `fs_read_chunked` passed
+  all hosted gates (42m14s). Console logs reported *Super Mario Odyssey* running
+  ~56 min without GPU hang/OOM at ~10 fps (in base PS4 1.58 GHz mode with
+  `cpu-unsafe 0` and lock flags off) and *Tears of the Kingdom* hitting
+  `std::bad_alloc`.
 
 - **PS4 Pro + Omni-Station Mesa/DRM package built in
   [run 51410110503](https://github.com/the-drk/orbis-switch/actions/runs/51410110503):**
@@ -82,8 +97,7 @@ See [TOTK PS4 Pro optimisation review](docs/TOTK-PS4-PRO-OPTIMIZATION-REVIEW.md)
 - **Chunked HLE FS reads (`patches/pse/0004-fs-read-chunked.patch`)** from
   [Omni-Station by Olusen_Bg](https://github.com/OlusenBg/Omni-Station) passed
   exact `git apply --check` against pinned `ps4-switch-emu-core` (`68e15e0`)
-  and is wired as `fs_read_chunked` (default `true`) in `pse-core.yml`. Hosted
-  compilation and console validation remain pending.
+  and passed hosted build in run `51418189951`. Console validation pending.
 
 - Staged [Omni-Station by Olusen_Bg](https://github.com/OlusenBg/Omni-Station)
   patches (`patches/omni-station/`) and diagnostic scripts (`tools/omni-station/`),

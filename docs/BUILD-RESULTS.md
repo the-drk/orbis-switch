@@ -15,6 +15,21 @@ compile, no package. First PS4 compile of patch 0005 and of the chunked ASTC pat
 Timing hook tests in an ARM64 CPU simulator passed, and patches 0001, 0004 and 0005 applied in
 order to the pinned core. No emulator compile (patch 0005 is **not yet compiled**), no game files,
 no console run.
+## Combined PS4 Pro + ASTC/FS/Mesa build — run 51418189951 (0b902f0): PASS
+
+Full rebuild on `main` in 42m14s with `pro=true` (`PRO=1`, `ATTRIBUTE 0x00800000`),
+`omni_mesa_patches=true`, `totk_astc_chunked=true`, `fs_read_chunked=true`
+(`0004-fs-read-chunked.patch`), `cache_only=false`, `package=true`. All gates
+passed. Artifact
+[17702412778](https://github.com/the-drk/orbis-switch/actions/runs/51418189951/artifacts/17702412778)
+(`IV0000-SWEM00001_00-SWITCHEMU0000000-PRO.pkg`, 61,643,290 bytes) and
+provenance
+[17702048583](https://github.com/the-drk/orbis-switch/actions/runs/51418189951/artifacts/17702048583).
+Owner-forwarded console logs (kept private, not committed) showed *Super Mario Odyssey*
+running ~56 minutes without GPU hang or OOM in base PS4 mode (`Pro mode 0 (has 0)`,
+1.58 GHz, `cpu-unsafe 0`, lock flags off) at ~10 fps, and *Tears of the Kingdom*
+hitting `std::bad_alloc` across `main`, `CPUCore_0` and `GPU` plus a `TextureDecoder`
+fault.
 
 ## PS4 Pro + Omni-Station Mesa/DRM build — run 51410110503 (7b2408a): PASS
 

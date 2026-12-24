@@ -44,6 +44,14 @@ on:
         description: Apply Omni-Station 4 MiB chunked HLE FS reads (reduces OOM spikes)
         type: boolean
         default: true
+      dynarmic_sharded_map:
+        description: Shard Dynarmic A64 fastmem_patch_info into 64 maps (fixes TotK bad_alloc)
+        type: boolean
+        default: true
+      dynarmic_jaguar_codegen:
+        description: Enable Dynarmic reg-to-reg spills and dirty_locs tracking for Jaguar CPU
+        type: boolean
+        default: true
 permissions:
   contents: read
 env:
@@ -88,6 +96,14 @@ jobs:
           # TOTK only by default: background ASTC decode to BC3, converted in ~16 MiB batches.
           git -C "$RUNNER_TEMP/pse/eden" apply --check "$GITHUB_WORKSPACE/patches/pse/0006-totk-safe-astc.patch"
           git -C "$RUNNER_TEMP/pse/eden" apply "$GITHUB_WORKSPACE/patches/pse/0006-totk-safe-astc.patch"
+          if [[ '${{ inputs.dynarmic_sharded_map }}' == true ]]; then
+            git -C "$RUNNER_TEMP/pse/eden" apply --check "$GITHUB_WORKSPACE/patches/pse/0007-dynarmic-sharded-fastmem-map.patch"
+            git -C "$RUNNER_TEMP/pse/eden" apply "$GITHUB_WORKSPACE/patches/pse/0007-dynarmic-sharded-fastmem-map.patch"
+          fi
+          if [[ '${{ inputs.dynarmic_jaguar_codegen }}' == true ]]; then
+            git -C "$RUNNER_TEMP/pse/eden" apply --check "$GITHUB_WORKSPACE/patches/pse/0008-dynarmic-jaguar-codegen.patch"
+            git -C "$RUNNER_TEMP/pse/eden" apply "$GITHUB_WORKSPACE/patches/pse/0008-dynarmic-jaguar-codegen.patch"
+          fi
           if [[ '${{ inputs.omni_mesa_patches }}' == true ]]; then
             cp "$GITHUB_WORKSPACE/patches/omni-station/ac_ps4_drm-submit-lock.patch" "$RUNNER_TEMP/pse/patches/"
             cp "$GITHUB_WORKSPACE/patches/omni-station/mesa-ps4-vtx-align.patch" "$RUNNER_TEMP/pse/patches/"
@@ -117,6 +133,14 @@ jobs:
             fi
             sha256sum patches/pse/0005-jit-cache-size-flag.patch
             sha256sum patches/pse/0006-totk-safe-astc.patch
+            echo 'dynarmic_sharded_map=${{ inputs.dynarmic_sharded_map }}'
+            if [[ '${{ inputs.dynarmic_sharded_map }}' == true ]]; then
+              sha256sum patches/pse/0007-dynarmic-sharded-fastmem-map.patch
+            fi
+            echo 'dynarmic_jaguar_codegen=${{ inputs.dynarmic_jaguar_codegen }}'
+            if [[ '${{ inputs.dynarmic_jaguar_codegen }}' == true ]]; then
+              sha256sum patches/pse/0008-dynarmic-jaguar-codegen.patch
+            fi
             echo 'omni_mesa_patches=${{ inputs.omni_mesa_patches }}'
             if [[ '${{ inputs.omni_mesa_patches }}' == true ]]; then
               sha256sum patches/omni-station/ac_ps4_drm-submit-lock.patch patches/omni-station/mesa-ps4-vtx-align.patch
@@ -130,7 +154,7 @@ jobs:
           set -euo pipefail
           # Fixed source/submodule commits cover their Dockerfile, scripts and patches.
           # A cache hit is a preserved environment snapshot, not a newly resolved toolchain.
-          key=$(printf '%s\n' "$PSE_REV" "allocation_diagnostics=${{ inputs.allocation_diagnostics }}" "totk_astc_chunked=${{ inputs.totk_astc_chunked }}" "fs_read_chunked=${{ inputs.fs_read_chunked }}" "omni_mesa_patches=${{ inputs.omni_mesa_patches }}" "$(git -C "$RUNNER_TEMP/pse" submodule status)" \
+          key=$(printf '%s\n' "$PSE_REV" "allocation_diagnostics=${{ inputs.allocation_diagnostics }}" "totk_astc_chunked=${{ inputs.totk_astc_chunked }}" "fs_read_chunked=${{ inputs.fs_read_chunked }}" "dynarmic_sharded_map=${{ inputs.dynarmic_sharded_map }}" "dynarmic_jaguar_codegen=${{ inputs.dynarmic_jaguar_codegen }}" "omni_mesa_patches=${{ inputs.omni_mesa_patches }}" "$(git -C "$RUNNER_TEMP/pse" submodule status)" \
             "${{ hashFiles('scripts/pse-convert-check.sh', 'scripts/pse-output-cache.py', 'scripts/pse-apply-totk-astc-chunked.py', 'patches/pse/*.patch', 'patches/omni-station/*.patch', '.github/workflows/pse-core.yml') }}" | sha256sum | cut -d' ' -f1)
           echo "key=pse-public-output-v1-${RUNNER_OS}-${RUNNER_ARCH}-$key" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@v4

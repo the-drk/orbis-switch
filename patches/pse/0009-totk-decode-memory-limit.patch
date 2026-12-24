@@ -1,0 +1,94 @@
+From: Orbis Switch
+Subject: TotK: bound queued ASTC decodes and survive a failed allocation on the GPU thread
+
+diff --git a/src/common/scratch_buffer.h b/src/common/scratch_buffer.h
+index 8c1f566..e0f69c0 100644
+--- a/src/common/scratch_buffer.h
++++ b/src/common/scratch_buffer.h
+@@ -76,8 +76,8 @@ public:
+     /// The previously held data will be destroyed if a reallocation occurs.
+     void resize_destructive(size_type size) {
+         if (size > buffer_capacity) {
++            buffer = Common::make_unique_for_overwrite<T[]>(size);
+             buffer_capacity = size;
+-            buffer = Common::make_unique_for_overwrite<T[]>(buffer_capacity);
+         }
+         last_requested_size = size;
+     }
+diff --git a/src/video_core/texture_cache/texture_cache.h b/src/video_core/texture_cache/texture_cache.h
+index c907eee..30d400c 100644
+--- a/src/video_core/texture_cache/texture_cache.h
++++ b/src/video_core/texture_cache/texture_cache.h
+@@ -1377,8 +1377,48 @@ u64 TextureCache<P>::GetScaledImageSizeBytes(const ImageBase& image) {
+     return fitted_size;
+ }
+ 
++#ifdef __OPENORBIS__
++/// Finishes and uploads all queued decodes when they hold more than `limit` bytes of host memory.
++template <class P>
++void TextureCache<P>::DrainAsyncDecodes(size_t limit) {
++    if (async_decodes.empty() || async_decode_bytes <= limit) {
++        return;
++    }
++    texture_decode_worker.WaitForRequests();
++    TickAsyncDecode();
++}
++
++/// An allocation that fails here used to leave the GPU thread uncaught and abort the app (TotK,
++/// QueueAsyncDecodeChunked). Free the queued decodes, try once more, then leave the image blank.
++template <class P>
++void TextureCache<P>::QueueAsyncDecode(Image& image, ImageId image_id) {
++    DrainAsyncDecodes(ASYNC_DECODE_LIMIT);
++    for (int attempt = 0; attempt < 2; ++attempt) {
++        const size_t queued_before = async_decodes.size();
++        try {
++            QueueAsyncDecodeImpl(image, image_id);
++            return;
++        } catch (const std::bad_alloc&) {
++            if (ps4_boot_trace) {
++                ps4_boot_trace(attempt == 0 ? "texture cache: out of memory queuing a decode, draining"
++                                            : "texture cache: out of memory again, image left blank");
++            }
++            if (async_decodes.size() != queued_before) {
++                return; // some parts are queued and upload; the rest of this image stays blank
++            }
++            DrainAsyncDecodes(0);
++        }
++    }
++    image.flags &= ~ImageFlagBits::IsDecoding;
++}
++#endif
++
+ template <class P>
++#ifdef __OPENORBIS__
++void TextureCache<P>::QueueAsyncDecodeImpl(Image& image, ImageId image_id) {
++#else
+ void TextureCache<P>::QueueAsyncDecode(Image& image, ImageId image_id) {
++#endif
+     UNIMPLEMENTED_IF(False(image.flags & ImageFlagBits::Converted));
+     LOG_INFO(HW_GPU, "Queuing async texture decode");
+ 
+@@ -1539,6 +1579,8 @@ bool TextureCache<P>::QueueAsyncDecodeChunked(Image& image, ImageId image_id) {
+             async_decode->complete = true;
+         };
+         texture_decode_worker.QueueWork(std::move(func));
++        // Upload finished parts before queuing more: all parts at once is ~200 MiB.
++        DrainAsyncDecodes(ASYNC_DECODE_LIMIT);
+     }
+     return true;
+ }
+diff --git a/src/video_core/texture_cache/texture_cache_base.h b/src/video_core/texture_cache/texture_cache_base.h
+index 91727d7..89495c9 100644
+--- a/src/video_core/texture_cache/texture_cache_base.h
++++ b/src/video_core/texture_cache/texture_cache_base.h
+@@ -428,6 +428,10 @@ private:
+ 
+     void QueueAsyncDecode(Image& image, ImageId image_id);
+ #ifdef __OPENORBIS__
++    /// Host memory that queued decodes may hold before the GPU thread waits for them.
++    static constexpr size_t ASYNC_DECODE_LIMIT = 64ULL << 20;
++    void QueueAsyncDecodeImpl(Image& image, ImageId image_id);
++    void DrainAsyncDecodes(size_t limit);
+     bool QueueAsyncDecodeChunked(Image& image, ImageId image_id);
+ #endif
+     void TickAsyncDecode();

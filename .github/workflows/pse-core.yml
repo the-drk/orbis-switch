@@ -104,6 +104,9 @@ jobs:
             git -C "$RUNNER_TEMP/pse/eden" apply --check "$GITHUB_WORKSPACE/patches/pse/0008-dynarmic-jaguar-codegen.patch"
             git -C "$RUNNER_TEMP/pse/eden" apply "$GITHUB_WORKSPACE/patches/pse/0008-dynarmic-jaguar-codegen.patch"
           fi
+          # TotK GPU-thread bad_alloc: cap queued decode memory, catch a failed allocation.
+          git -C "$RUNNER_TEMP/pse/eden" apply --check "$GITHUB_WORKSPACE/patches/pse/0009-totk-decode-memory-limit.patch"
+          git -C "$RUNNER_TEMP/pse/eden" apply "$GITHUB_WORKSPACE/patches/pse/0009-totk-decode-memory-limit.patch"
           if [[ '${{ inputs.omni_mesa_patches }}' == true ]]; then
             cp "$GITHUB_WORKSPACE/patches/omni-station/ac_ps4_drm-submit-lock.patch" "$RUNNER_TEMP/pse/patches/"
             cp "$GITHUB_WORKSPACE/patches/omni-station/mesa-ps4-vtx-align.patch" "$RUNNER_TEMP/pse/patches/"
@@ -133,6 +136,7 @@ jobs:
             fi
             sha256sum patches/pse/0005-jit-cache-size-flag.patch
             sha256sum patches/pse/0006-totk-safe-astc.patch
+            sha256sum patches/pse/0009-totk-decode-memory-limit.patch
             echo 'dynarmic_sharded_map=${{ inputs.dynarmic_sharded_map }}'
             if [[ '${{ inputs.dynarmic_sharded_map }}' == true ]]; then
               sha256sum patches/pse/0007-dynarmic-sharded-fastmem-map.patch

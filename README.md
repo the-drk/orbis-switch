@@ -55,6 +55,12 @@ See [TOTK PS4 Pro optimisation review](docs/TOTK-PS4-PRO-OPTIMIZATION-REVIEW.md)
 
 ## Pending validation
 
+- **TOTK GPU-thread crash (`patches/pse/0009-totk-decode-memory-limit.patch`), not yet built or
+  console-tested.** Symbols for [run 51584484110](https://github.com/the-drk/orbis-switch/actions/runs/51584484110)
+  place a console `std::bad_alloc` in `QueueAsyncDecodeChunked`. The patch waits for queued texture
+  decodes above 64 MiB, leaves a texture blank instead of aborting when memory runs out, and fixes a
+  buffer capacity left wrong after a failed allocation. Expect longer pauses while textures load.
+
 - **TOTK texture memory (`patches/pse/0006-totk-safe-astc.patch`), not console-tested.** Your core
   decoded ASTC textures on the GPU to uncompressed RGBA8. Omni-Station reports TOTK running out of
   memory that way. For TOTK only, textures are now decoded on the CPU in the background and

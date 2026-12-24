@@ -55,6 +55,15 @@ See [TOTK PS4 Pro optimisation review](docs/TOTK-PS4-PRO-OPTIMIZATION-REVIEW.md)
 
 ## Pending validation
 
+- **TOTK on PS4 Pro, two additions (nothing console-tested).**
+  `patches/pse/0005-jit-cache-size-flag.patch`: put `64` in `/data/switch-emu/jit-cache-mb` to give
+  guest CPU cores 0-2 a 64 MiB translated-code cache (no file: unchanged). Reason: a BOTW trace
+  from 2 December showed cores 1-2 clearing their 32 MiB caches 70 times in 870 s. The earlier
+  64 MiB test build later hit an allocation crash, so it is not on by default.
+  [`tools/totk/`](tools/totk/README.md): a 1.4.3 timing patch that keeps the 30 FPS cap and reduces
+  low-frame-rate slow motion; it does not raise the frame rate. Related port Omni-Station reports
+  TOTK at about 8-10 fps, so do not expect it to be playable.
+
 - **PS4 Pro + Omni-Station Mesa/DRM package built in
   [run 51410110503](https://github.com/the-drk/orbis-switch/actions/runs/51410110503):**
   `PRO=1` (`ATTRIBUTE 0x00800000`), `ac_ps4_drm-submit-lock.patch`, and

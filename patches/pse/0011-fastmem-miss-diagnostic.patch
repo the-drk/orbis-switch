@@ -1,0 +1,44 @@
+From: Orbis Switch
+Subject: PS4 diagnostic: report fastmem fault with no patch site and ClearCache count
+
+When a host fault in JIT code has no fastmem patch site, FastmemCallback aborts. Log how many
+fastmem ClearCache calls happened first, to test whether patch info was erased while code still ran.
+Diagnostic only; the abort is unchanged.
+
+diff --git a/src/dynarmic/src/dynarmic/backend/x64/a64_emit_x64.cpp b/src/dynarmic/src/dynarmic/backend/x64/a64_emit_x64.cpp
+index 7b55462..e90e4f9 100644
+--- a/src/dynarmic/src/dynarmic/backend/x64/a64_emit_x64.cpp
++++ b/src/dynarmic/src/dynarmic/backend/x64/a64_emit_x64.cpp
+@@ -255,7 +255,10 @@ finish_this_inst:
+     return bdesc;
+ }
+ 
++unsigned long long fastmem_clear_count = 0;
++
+ void A64EmitX64::ClearCache() {
++    fastmem_clear_count++;
+     EmitX64::ClearCache();
+     block_ranges.ClearCache();
+     ClearFastDispatchTable();
+diff --git a/src/dynarmic/src/dynarmic/backend/x64/emit_x64_memory.cpp.inc b/src/dynarmic/src/dynarmic/backend/x64/emit_x64_memory.cpp.inc
+index e7bc723..cd08eba 100644
+--- a/src/dynarmic/src/dynarmic/backend/x64/emit_x64_memory.cpp.inc
++++ b/src/dynarmic/src/dynarmic/backend/x64/emit_x64_memory.cpp.inc
+@@ -33,6 +33,8 @@ std::optional<AxxEmitX64::DoNotFastmemMarker> AxxEmitX64::ShouldFastmem(AxxEmitC
+     return marker;
+ }
+ 
++extern unsigned long long fastmem_clear_count; // PS4 diagnostic: ClearCache() calls
++
+ FakeCall AxxEmitX64::FastmemCallback(u64 rip_) {
+     const auto iter = fastmem_patch_info.find(rip_);
+     if (iter != fastmem_patch_info.end()) {
+@@ -54,7 +56,7 @@ FakeCall AxxEmitX64::FastmemCallback(u64 rip_) {
+         return result;
+     }
+     fmt::print("dynarmic: Segfault happened within JITted code at rip = {:016x}\n"
+-        "Segfault wasn't at a fastmem patch location!\n", rip_);
++        "Segfault wasn't at a fastmem patch location! (fastmem ClearCache calls so far: {})\n", rip_, fastmem_clear_count);
+     UNREACHABLE(); //("iter != fastmem_patch_info.end()");
+ }
+ 

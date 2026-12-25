@@ -55,10 +55,17 @@ See [TOTK PS4 Pro optimisation review](docs/TOTK-PS4-PRO-OPTIMIZATION-REVIEW.md)
 
 ## Pending validation
 
-- **TOTK heap exhaustion (`patches/pse/0010-ps4-grow-heap.patch`), not console-tested.** With 0009
-  the console log shows both 512 MiB heaps full (a 1 MiB allocation failed) while about 1 GiB of
-  direct memory was free. The heap now grows in 128 MiB steps and keeps 512 MiB free for emulated
-  memory. The console may still run out of memory later in the game.
+- **TOTK heap growth (`patches/pse/0010-ps4-grow-heap.patch`), partly console-observed.** Hosted build
+  [run 51701126000](https://github.com/the-drk/orbis-switch/actions/runs/51701126000) passed and produced
+  the package. An owner boot trace (1,262 s) shows no crash: the heap grew by 128 MiB twice and stayed
+  flat. Open issues: a 20 s freeze at about 170–195 s when ASTC chunked decode starts, 8–17 fps, and free
+  direct memory down to about 407 MiB. Details in docs/BUILD-RESULTS.md.
+
+- **TOTK decode stall, step 1 and 2 (`patches/pse/0009-totk-decode-memory-limit.patch`), not yet built.**
+  The 170–195 s freeze on the console is likely the GPU thread waiting for the decode worker after
+  each large texture part. Step 1 adds a boot-trace line for each wait over 50 ms. Step 2 uploads
+  finished parts without waiting and only blocks above 128 MiB queued. Validate by checking the
+  trace lines and the frame gap.
 
 - **TOTK GPU-thread crash (`patches/pse/0009-totk-decode-memory-limit.patch`), not yet built or
   console-tested.** Symbols for [run 51584484110](https://github.com/the-drk/orbis-switch/actions/runs/51584484110)

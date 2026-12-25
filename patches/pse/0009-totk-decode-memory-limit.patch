@@ -19,7 +19,7 @@ diff --git a/src/video_core/texture_cache/texture_cache.h b/src/video_core/textu
 index c907eee..30d400c 100644
 --- a/src/video_core/texture_cache/texture_cache.h
 +++ b/src/video_core/texture_cache/texture_cache.h
-@@ -1377,8 +1377,48 @@ u64 TextureCache<P>::GetScaledImageSizeBytes(const ImageBase& image) {
+@@ -1377,8 +1377,61 @@ u64 TextureCache<P>::GetScaledImageSizeBytes(const ImageBase& image) {
      return fitted_size;
  }
  
@@ -30,8 +30,21 @@ index c907eee..30d400c 100644
 +    if (async_decodes.empty() || async_decode_bytes <= limit) {
 +        return;
 +    }
++    // Timing trace (0011 step 1): how long the GPU thread waits for the decode worker.
++    static u64 drains = 0;
++    static u64 total_wait_us = 0;
++    const auto start = std::chrono::steady_clock::now();
 +    texture_decode_worker.WaitForRequests();
++    const u64 waited_us = static_cast<u64>(
++        std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - start).count());
 +    TickAsyncDecode();
++    total_wait_us += waited_us;
++    ++drains;
++    if (ps4_boot_trace && (waited_us >= 50000 || drains % 64 == 0)) {
++        ps4_boot_trace(fmt::format("texture cache: decode drain #{} waited {} ms (total {} ms), queued {} MiB",
++                                   drains, waited_us / 1000, total_wait_us / 1000, async_decode_bytes >> 20)
++                           .c_str());
++    }
 +}
 +
 +/// An allocation that fails here used to leave the GPU thread uncaught and abort the app (TotK,
@@ -68,12 +81,13 @@ index c907eee..30d400c 100644
      UNIMPLEMENTED_IF(False(image.flags & ImageFlagBits::Converted));
      LOG_INFO(HW_GPU, "Queuing async texture decode");
  
-@@ -1539,6 +1579,8 @@ bool TextureCache<P>::QueueAsyncDecodeChunked(Image& image, ImageId image_id) {
+@@ -1539,6 +1579,9 @@ bool TextureCache<P>::QueueAsyncDecodeChunked(Image& image, ImageId image_id) {
              async_decode->complete = true;
          };
          texture_decode_worker.QueueWork(std::move(func));
-+        // Upload finished parts before queuing more: all parts at once is ~200 MiB.
-+        DrainAsyncDecodes(ASYNC_DECODE_LIMIT);
++        // Upload finished parts without waiting for the worker (step 2). Blocking here froze the GPU
++        // thread for whole seconds per large texture on the console.
++        TickAsyncDecode();
      }
      return true;
  }
@@ -86,7 +100,7 @@ index 91727d7..89495c9 100644
      void QueueAsyncDecode(Image& image, ImageId image_id);
  #ifdef __OPENORBIS__
 +    /// Host memory that queued decodes may hold before the GPU thread waits for them.
-+    static constexpr size_t ASYNC_DECODE_LIMIT = 64ULL << 20;
++    static constexpr size_t ASYNC_DECODE_LIMIT = 128ULL << 20; // hard cap: block only above this
 +    void QueueAsyncDecodeImpl(Image& image, ImageId image_id);
 +    void DrainAsyncDecodes(size_t limit);
      bool QueueAsyncDecodeChunked(Image& image, ImageId image_id);

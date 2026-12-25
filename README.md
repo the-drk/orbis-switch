@@ -55,6 +55,11 @@ See [TOTK PS4 Pro optimisation review](docs/TOTK-PS4-PRO-OPTIMIZATION-REVIEW.md)
 
 ## Pending validation
 
+- **Fastmem miss diagnostic (`patches/pse/0011-fastmem-miss-diagnostic.patch`), not yet validated.** Core
+  build [run 51762455094](https://github.com/the-drk/orbis-switch/actions/runs/51762455094) is in progress. It logs
+  the fastmem `ClearCache()` count when a host fault has no patch site, which the b973980 console crash
+  (SIGABRT in `FastmemCallback`) hit. It does not fix the crash. Test with fastmem on and check the count.
+
 - **TOTK heap growth (`patches/pse/0010-ps4-grow-heap.patch`), partly console-observed.** Hosted build
   [run 51701126000](https://github.com/the-drk/orbis-switch/actions/runs/51701126000) passed and produced
   the package. An owner boot trace (1,262 s) shows no crash: the heap grew by 128 MiB twice and stayed

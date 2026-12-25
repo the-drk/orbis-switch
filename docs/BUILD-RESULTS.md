@@ -10,8 +10,10 @@
   at 21 s, read bursts 26–31 s, instruction fetch at `0x0` at 31.6 s). At 38.5 s,
   `FastmemCallback` reached `UNREACHABLE`: a host fault in JIT code did not map to a registered fastmem
   patch site, so dynarmic aborts instead of taking the callback path.
-- Not confirmed yet: the crashing function. Stack addresses are symbolized by
-  `.github/workflows/pse-crash-symbolize-b973980.yml` (cache key of run 51748136202).
+- Symbolized (run 51761932187, `pse-crash-symbolize-b973980.yml`): the stack holds
+  `SigHandler::SigAction` (exception_handler_posix.cpp) → `A64EmitX64::FastmemCallback` →
+  `AssertFatalImpl`, so the SIGSEGV handler reached the fastmem callback, found no patch site, and
+  aborted. Stack scanning is not a full unwind; the other frames are noise.
 - The decode-drain trace lines did not appear in any uploaded log, so the 170–195 s stall is unresolved.
 
 ## TOTK heap growth build (0010) — run 51701126000 (3b626f6): PASS, console run observed

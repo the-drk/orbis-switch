@@ -55,6 +55,11 @@ See [TOTK PS4 Pro optimisation review](docs/TOTK-PS4-PRO-OPTIMIZATION-REVIEW.md)
 
 ## Pending validation
 
+- **TOTK heap exhaustion (`patches/pse/0010-ps4-grow-heap.patch`), not console-tested.** With 0009
+  the console log shows both 512 MiB heaps full (a 1 MiB allocation failed) while about 1 GiB of
+  direct memory was free. The heap now grows in 128 MiB steps and keeps 512 MiB free for emulated
+  memory. The console may still run out of memory later in the game.
+
 - **TOTK GPU-thread crash (`patches/pse/0009-totk-decode-memory-limit.patch`), not yet built or
   console-tested.** Symbols for [run 51584484110](https://github.com/the-drk/orbis-switch/actions/runs/51584484110)
   place a console `std::bad_alloc` in `QueueAsyncDecodeChunked`. The patch waits for queued texture

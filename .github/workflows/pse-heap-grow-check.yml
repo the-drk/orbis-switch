@@ -1,0 +1,21 @@
+name: PSE growable heap host test
+on:
+  workflow_dispatch:
+  push:
+    paths: ['patches/pse/0010-ps4-grow-heap.patch', 'scripts/test-pse-heap-grow.py', '.github/workflows/pse-heap-grow-check.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Apply to the pinned core and run
+        run: |
+          set -euo pipefail
+          git clone -q https://github.com/ps4-switch-emu/ps4-switch-emu.git "$RUNNER_TEMP/pse"
+          git -C "$RUNNER_TEMP/pse" checkout -q --detach 1c6066e8685829df884ba6de0bce39c45a663bbb
+          git -C "$RUNNER_TEMP/pse" submodule update --init --depth 1 eden
+          git -C "$RUNNER_TEMP/pse/eden" apply "$GITHUB_WORKSPACE/patches/pse/0010-ps4-grow-heap.patch"
+          python3 scripts/test-pse-heap-grow.py "$RUNNER_TEMP/pse/eden"

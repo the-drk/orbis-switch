@@ -1,0 +1,182 @@
+From: Orbis Switch
+Subject: PS4 heap: grow into free direct memory when both heaps are full
+
+diff --git a/externals/ps4sup/dps4/ps4_runtime.cpp b/externals/ps4sup/dps4/ps4_runtime.cpp
+index 1e97c3e..b51912a 100644
+--- a/externals/ps4sup/dps4/ps4_runtime.cpp
++++ b/externals/ps4sup/dps4/ps4_runtime.cpp
+@@ -25,6 +25,7 @@
+ #include <string.h>
+ #include <sys/mman.h>
+ #include <time.h>
++#include <unistd.h>
+ 
+ #include <atomic>
+ #include <sys/types.h>
+@@ -44,6 +45,8 @@ int32_t sceKernelAllocateDirectMemory(off_t start, off_t end, size_t len, size_t
+ int32_t sceKernelMapDirectMemory(void** addr, size_t len, int32_t prot, int32_t flags, off_t phys,
+                                  size_t align);
+ int32_t sceKernelMprotect(const void* addr, size_t len, int32_t prot);
++int32_t sceKernelAvailableDirectMemorySize(off_t start, off_t end, size_t align, off_t* startOut, size_t* sizeOut);
++int32_t sceKernelReleaseDirectMemory(off_t start, size_t len);
+ int32_t sceKernelJitCreateSharedMemory(const char* name, size_t len, int32_t max_prot, int32_t* fd);
+ int32_t sceKernelJitCreateAliasOfSharedMemory(int32_t fd, int32_t max_prot, int32_t* alias_fd);
+ int32_t sceKernelClose(int32_t fd);
+@@ -268,11 +271,97 @@ mspace overflowHeap() {
+     return nullptr;
+ }
+ 
++// ORBIS-HEAP-GROW-BEGIN
++// TotK fills the main heap and the first overflow heap (512 MiB each) and then dies in
++// operator new with about 1 GiB of direct memory free. Map further segments on demand, but leave
++// kGrowFloor for emulated DRAM, which is committed from the same pool as the game runs.
++constexpr int kMaxGrown = 8;
++constexpr size_t kGrowStep = 128 * MB;
++constexpr size_t kGrowFloor = 512 * MB;
++struct Grown {
++    mspace msp;
++    uintptr_t base;
++    size_t size;
++};
++Grown g_grown[kMaxGrown];
++int g_grownCount = 0; // published with release; entries below it never change
++std::atomic_flag g_growLock = ATOMIC_FLAG_INIT;
++
++template <class Alloc>
++void* fromGrown(Alloc alloc) {
++    const int count = __atomic_load_n(&g_grownCount, __ATOMIC_ACQUIRE);
++    for (int i = count - 1; i >= 0; --i)
++        if (void* p = alloc(g_grown[i].msp))
++            return p;
++    return nullptr;
++}
++
++// The first overflow heap, then the grown ones, then a new segment of at least `need` bytes.
++template <class Alloc>
++void* fromOverflow(size_t need, Alloc alloc) {
++    if (mspace overflow = overflowHeap())
++        if (void* p = alloc(overflow))
++            return p;
++    if (void* p = fromGrown(alloc))
++        return p;
++    if (need > size_t{1024} * MB)
++        return nullptr;
++    while (g_growLock.test_and_set(std::memory_order_acquire))
++        usleep(100);
++    void* p = fromGrown(alloc); // another thread may have just grown
++    size_t mapped = 0;
++    if (!p && g_grownCount < kMaxGrown) {
++        size_t size = (need + 2 * MB + 2 * MB - 1) & ~(2 * MB - 1);
++        if (size < kGrowStep)
++            size = kGrowStep;
++        off_t at = 0;
++        size_t largest = 0;
++        off_t phys = 0;
++        sceKernelAvailableDirectMemorySize(0, off_t(sceKernelGetDirectMemorySize()), 2 * MB, &at, &largest);
++        if (largest >= size + kGrowFloor &&
++            sceKernelAllocateDirectMemory(0, sceKernelGetDirectMemorySize(), size, 2 * MB, 0, &phys) == 0) {
++            void* base = reinterpret_cast<void*>(0x1900000000ull);
++            const int32_t ret = sceKernelMapDirectMemory(&base, size, PROT_CPU_RW, 0, phys, 2 * MB);
++            mspace msp = nullptr;
++            if (ret == 0 && reinterpret_cast<uintptr_t>(base) >= 0x400000000ull)
++                msp = create_mspace_with_base(base, size, 1);
++            if (msp) {
++                g_grown[g_grownCount] = {msp, reinterpret_cast<uintptr_t>(base), size};
++                __atomic_store_n(&g_grownCount, g_grownCount + 1, __ATOMIC_RELEASE);
++                mapped = size;
++                p = alloc(msp);
++            } else {
++                if (ret == 0)
++                    sceKernelMunmap(base, size);
++                sceKernelReleaseDirectMemory(phys, size);
++            }
++        }
++    }
++    g_growLock.clear(std::memory_order_release);
++    if (mapped) // logged outside the lock: the logger may allocate
++        heapLog("[dolphin] heap: grown by %zu MiB of direct memory (%d extra segments)\n", mapped / MB,
++                __atomic_load_n(&g_grownCount, __ATOMIC_ACQUIRE));
++    return p;
++}
++
++size_t grownBytes() {
++    size_t total = 0;
++    for (int i = 0, n = __atomic_load_n(&g_grownCount, __ATOMIC_ACQUIRE); i < n; ++i)
++        total += g_grown[i].size;
++    return total;
++}
++
+ bool ownsPointer(const void* p) {
+     const uintptr_t address = reinterpret_cast<uintptr_t>(p);
+-    return (address >= g_heapBase && address < g_heapBase + g_heapSize) ||
+-           (address >= g_overflowBase && address < g_overflowBase + g_overflowSize);
++    if ((address >= g_heapBase && address < g_heapBase + g_heapSize) ||
++        (address >= g_overflowBase && address < g_overflowBase + g_overflowSize))
++        return true;
++    for (int i = 0, n = __atomic_load_n(&g_grownCount, __ATOMIC_ACQUIRE); i < n; ++i)
++        if (address >= g_grown[i].base && address < g_grown[i].base + g_grown[i].size)
++            return true;
++    return false;
+ }
++// ORBIS-HEAP-GROW-END
+ 
+ // The operation in progress, for error reports (thread-local: allocations happen on any thread).
+ // initial-exec: the executable's own TLS, so access never goes through __tls_get_addr.
+@@ -388,7 +477,7 @@ void account(const void* p, long long sign) {
+         return;
+     const long long size = sign * static_cast<long long>(mspace_usable_size(p));
+     const uintptr_t address = reinterpret_cast<uintptr_t>(p);
+-    if (g_overflowSize && address >= g_overflowBase && address < g_overflowBase + g_overflowSize)
++    if (address < g_heapBase || address >= g_heapBase + g_heapSize)
+         g_overflow_used.fetch_add(size, std::memory_order_relaxed);
+     else
+         g_main_used.fetch_add(size, std::memory_order_relaxed);
+@@ -414,7 +503,7 @@ void ps4_heap_usage(unsigned long long* main_used, unsigned long long* main_size
+     *main_used = static_cast<unsigned long long>(g_main_used.load(std::memory_order_relaxed));
+     *main_size = g_heapSize;
+     *overflow_used = static_cast<unsigned long long>(g_overflow_used.load(std::memory_order_relaxed));
+-    *overflow_size = g_overflowSize;
++    *overflow_size = g_overflowSize + grownBytes();
+ }
+ 
+ void* __wrap_malloc(size_t size) {
+@@ -425,8 +514,7 @@ void* __wrap_malloc(size_t size) {
+     if (!p)
+         p = mspace_malloc(getHeap(), size);
+     if (!p)
+-        if (mspace overflow = overflowHeap())
+-            p = mspace_malloc(overflow, size);
++        p = fromOverflow(size, [&](mspace m) { return mspace_malloc(m, size); });
+     if (!p)
+         reportFailure("malloc", size);
+     account(p, 1);
+@@ -459,8 +547,7 @@ void* __wrap_calloc(size_t nelem, size_t size) {
+     if (!p)
+         p = mspace_calloc(getHeap(), nelem, size);
+     if (!p)
+-        if (mspace overflow = overflowHeap())
+-            p = mspace_calloc(overflow, nelem, size);
++        p = fromOverflow(size && nelem > SIZE_MAX / size ? SIZE_MAX : nelem * size, [&](mspace m) { return mspace_calloc(m, nelem, size); });
+     if (!p)
+         reportFailure("calloc", nelem * size);
+     account(p, 1);
+@@ -491,8 +578,7 @@ void* __wrap_realloc(void* ptr, size_t size) {
+         if (!p)
+             p = mspace_malloc(getHeap(), size);
+         if (!p)
+-            if (mspace overflow = overflowHeap())
+-                p = mspace_malloc(overflow, size);
++            p = fromOverflow(size, [&](mspace m) { return mspace_malloc(m, size); });
+         if (p && ptr) {
+             const size_t old_size = mspace_usable_size(ptr);
+             memcpy(p, ptr, old_size < size ? old_size : size);
+@@ -515,8 +601,7 @@ void* __wrap_memalign(size_t alignment, size_t size) {
+     if (!p)
+         p = mspace_memalign(getHeap(), alignment, size);
+     if (!p)
+-        if (mspace overflow = overflowHeap())
+-            p = mspace_memalign(overflow, alignment, size);
++        p = fromOverflow(alignment + size, [&](mspace m) { return mspace_memalign(m, alignment, size); });
+     if (!p)
+         reportFailure("memalign", size);
+     account(p, 1);

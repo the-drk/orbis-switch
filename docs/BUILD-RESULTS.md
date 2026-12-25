@@ -1,5 +1,40 @@
 # Hosted validation results
 
+## TOTK decode-drain build (0009 step 1–2) — run 51748136202 (b973980): PASS build, console crash with fastmem on
+
+- Core build and package `pse-core-pkg` (61,643,288 bytes) and `pse-core-provenance` produced.
+  Patch check run 51748137799: PASS. Hosted checks only; not a console result.
+- Console test with fastmem re-enabled (`no-fastmem` removed), radv lock flags on, TotK 1.5 update:
+  crashed at about 71 s. Crash log: SIGABRT on `CPUCore_1`, faulting RIP in JIT code, not eboot.
+- Emulator log (`4d9fd37d`): guest null-address accesses from `EX-King.nss` (`Unmapped Write64 @ 0x20`
+  at 21 s, read bursts 26–31 s, instruction fetch at `0x0` at 31.6 s). At 38.5 s,
+  `FastmemCallback` reached `UNREACHABLE`: a host fault in JIT code did not map to a registered fastmem
+  patch site, so dynarmic aborts instead of taking the callback path.
+- Not confirmed yet: the crashing function. Stack addresses are symbolized by
+  `.github/workflows/pse-crash-symbolize-b973980.yml` (cache key of run 51748136202).
+- The decode-drain trace lines did not appear in any uploaded log, so the 170–195 s stall is unresolved.
+
+## TOTK heap growth build (0010) — run 51701126000 (3b626f6): PASS, console run observed
+
+- Full core build with patches 0001, 0003–0010, `package=true`. Core build and package
+  artifact `pse-core-pkg` (61,643,291 bytes) produced. Hosted checks only; not a console result.
+- Host test run 51700950805 (growable heap, `scripts/test-pse-heap-grow.py`): PASS. Patch check
+  run 51700950808: PASS.
+- Owner console boot trace (`41494c28-boot-trace_1`, 1,262 s): no crash. Heap grew by 128 MiB at
+  121 s and 163 s (overflow 768 MiB) and stayed flat after. Frame rate 8–17 fps. One freeze from
+  about 170–195 s (no presents for ~20 s) that starts when ASTC chunked decode turns on at 157 s.
+  Free direct memory settled at about 407 MiB. Not confirmed that this trace is from this exact
+  PKG; match its hash before treating it as a result for run 51701126000.
+- Still open: the 170–195 s stall, the thin direct-memory margin, and whether TotK reaches the
+  game world and stays stable beyond 21 minutes.
+
+## TOTK heap exhaustion, 0009 build — run 51624900871 (a8f5988): PASS build, console FAIL
+
+- Build and package passed. Console boot trace (`2a459c49`): the 0009 ASTC decode guard handled a
+  42 MB allocation failure, but the app then crashed at about 193 s with `std::bad_alloc`. Main
+  heap was 502/512 MiB and overflow 378–418/512 MiB while about 1 GiB of direct memory was free.
+  The heap-growth patch (0010) was added for this.
+
 ## TOTK texture memory build — run 51505954217 (339035d): PASS
 
 Full compile with patches 0001, 0004, 0005, 0006, chunked ASTC on and the Omni-Station Mesa

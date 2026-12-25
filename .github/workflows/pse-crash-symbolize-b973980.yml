@@ -1,0 +1,28 @@
+name: Symbolize a PS4 crash (b973980 output cache, no build)
+# Restores the exact-input output cache of run 51748136202 (commit b973980) and
+# resolves stack addresses from a crash log against its debug ELF. Nothing is
+# executed or published. Raw crash logs are not stored in Git.
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/pse-crash-symbolize-b973980.yml']
+permissions:
+  contents: read
+jobs:
+  symbolize:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/cache/restore@v4
+        with:
+          path: .pse-output-cache
+          # Output cache of run 51748136202 (commit b973980).
+          key: pse-public-output-v1-Linux-X64-0cade109211ca8e3af3f551798676857c329e1b20da0be53fa6b38e969001b47
+          fail-on-cache-miss: true
+      - name: Resolve return addresses
+        run: |
+          set -euo pipefail
+          for a in 1de2a76 1d86fb9 50e8e 1350839 21a8e89 21a8e89 133db11 3cfbd38 1d86ea9 1d875cc 141081c 3cfbd38 726440 133d66c 57848c 1410690 21d4e5d 21d4e5d 134a96d 1163d56 1162cc9 21ce0b0 1d7b3b7 17c5b64 105df02 111e35b 208dcce 105df02 1342864 208dcce 17c5b64 1342864 1030985 1030985 1b08ea 1a245f 1030985 1030985 1030985 1030985 1b08ea 1a0e00 1b08ea 19d4ab 133fa3d 1030985 1030985 133f7cb ; do
+            printf '== 0x%s\n' "$a"
+            addr2line -Cfip -e .pse-output-cache/eden-cli "$(printf '0x%x' $((0x$a - 1)))" | cut -c1-400
+          done
